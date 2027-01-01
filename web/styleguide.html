@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Lô tô Tết — Bảng thiết kế</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="tokens.css">
+  <style>
+    .guide-shell { width: min(1120px, calc(100% - 2rem)); margin-inline: auto; }
+    .guide-top { background: var(--color-red-deep); color: var(--color-paper); border-bottom: 5px solid var(--color-gold); }
+    .guide-header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding-block: var(--space-3); flex-wrap: wrap; }
+    .guide-brand { font-family: var(--font-heading); font-size: 1.45rem; color: var(--color-gold); }
+    .guide-nav { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+    .guide-nav a { color: var(--color-paper); text-decoration: none; font-size: .85rem; }
+    .guide-nav a:hover { text-decoration: underline; }
+    .guide-nav a:focus-visible { outline-color: var(--color-gold); }
+    .guide-hero { position: relative; background: repeating-linear-gradient(90deg,#4e070e 0%,#7a0b14 4%,#b3121f 10%,#840c17 15%,#4e070e 20%); color: var(--color-paper); padding: 3.75rem 0 var(--space-12); overflow: hidden; }
+    .guide-hero::before { content: ''; position: absolute; inset: 0 0 auto; height: 3rem; background: radial-gradient(ellipse at 50% -35%,#b3121f 0%,#7a0b14 65%,#4e070e 100%); border-bottom: 4px solid var(--color-gold); border-radius: 0 0 50% 50%; box-shadow: 0 6px 12px #2b160855; }
+    .stage-fringe { position: absolute; bottom: 0; left: 0; width: 100%; height: 26px; display: block; z-index: 1; }
+    .stage-lantern { position: absolute; top: 12px; width: clamp(2rem,5vw,4rem); height: clamp(3.3rem,8vw,6.5rem); z-index: 1; pointer-events: none; }
+    .stage-lantern-left { left: max(8px,calc((100% - 1260px)/2)); }
+    .stage-lantern-right { right: max(8px,calc((100% - 1260px)/2)); }
+    .stage-lantern-body { position: relative; margin-top: 12px; height: 58%; border: 2px solid var(--color-gold); border-radius: 44%; background: repeating-linear-gradient(90deg,#7a0b14 0 3px,#b3121f 3px 12px,#de4b39 12px 15px); box-shadow: 0 0 12px #ffc72c66,inset 0 0 13px #7a0b14; }
+    .stage-lantern::before { content: ''; position: absolute; left: 50%; top: -12px; width: 2px; height: 26px; background: var(--color-gold); }
+    .stage-lantern::after { content: ''; position: absolute; left: 43%; top: calc(58% + 12px); width: 14%; height: 24%; border-radius: 0 0 50% 50%; background: repeating-linear-gradient(90deg,#ffc72c 0 2px,#c18b1b 2px 4px); }
+    .guide-hero-grid { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr .85fr; align-items: center; gap: var(--space-8); }
+    .guide-sign { text-align: center; padding: var(--space-8); }
+    .guide-mobile-frame { width: min(375px,100%); margin-inline: auto; padding: 10px; border: 2px solid var(--color-ink); border-radius: 1.25rem; background: var(--color-paper); display: grid; gap: var(--space-3); min-width: 0; }
+    .guide-mobile-frame .ticket { padding: var(--space-3) var(--space-2); }
+    .guide-mobile-frame .ticket-cell { height: 34px; font-size: clamp(.9rem, 4.4vw, 1.15rem); }
+    .guide-mobile-frame .draw-marker-current { font-size: 3rem; }
+    .guide-mobile-frame .guide-ticket-header { font-size: .7rem; }
+    .guide-mobile-frame .guide-ticket-header strong { font-size: 1.15rem; }
+    .guide-mobile-frame .draw-stage { padding: var(--space-3); }
+    .guide-legend-cell.ticket-cell-marked { isolation: isolate; }
+    .guide-sign h1 { margin: var(--space-2) 0 var(--space-3); color: var(--color-gold); font-size: clamp(2.5rem, 6.8vw, 5.5rem); }
+    .guide-sign p { margin: 0; }
+    .guide-hero-art { margin: 0; border: 3px solid var(--color-gold); border-radius: var(--radius-large); overflow: hidden; box-shadow: var(--shadow-sign); }
+    .guide-hero-art img { display: block; width: 100%; height: auto; aspect-ratio: 3/2; object-fit: cover; }
+    .guide-main { padding-block: var(--space-8) var(--space-12); }
+    .guide-section { margin-bottom: var(--space-12); scroll-margin-top: var(--space-4); }
+    .guide-section-title { margin: 0 0 var(--space-1); color: var(--color-red-deep); font-size: clamp(1.7rem, 3vw, 2.6rem); }
+    .guide-lead { margin: 0 0 var(--space-5); color: var(--color-muted); max-width: 65ch; }
+    .guide-swatches { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-2); }
+    .guide-swatch { border: 1px solid var(--color-line); border-radius: var(--radius-medium); overflow: hidden; background: var(--color-surface); }
+    .guide-swatch-color { display: grid; place-items: center; aspect-ratio: 1.4; font-weight: 700; font-size: .82rem; background: var(--swatch); color: var(--swatch-text, var(--color-ink)); }
+    .guide-swatch-info { padding: var(--space-2); font-size: .76rem; font-weight: 600; }
+    .guide-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-4); }
+    .guide-panel { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-large); padding: var(--space-5); box-shadow: var(--shadow-paper); min-width: 0; }
+    .guide-panel h3 { margin: 0 0 var(--space-3); font-size: 1rem; }
+    .guide-caption { margin: var(--space-3) 0 0; color: var(--color-muted); font-size: .84rem; }
+    .guide-type-display { font-family: var(--font-heading); font-size: clamp(2.15rem, 5vw, 3.5rem); color: var(--color-red-deep); line-height: 1.15; margin: 0 0 var(--space-3); }
+    .guide-sample { font-weight: 700; font-size: 1.2rem; margin: 0 0 var(--space-2); }
+    .guide-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
+    .guide-form { display: grid; gap: var(--space-4); }
+    .guide-materials { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--space-2); }
+    .guide-material { min-height: 5rem; padding: var(--space-3); display: grid; place-items: center; text-align: center; font-size: .8rem; font-weight: 600; border: 1px solid var(--color-line); border-radius: var(--radius-small); }
+    .guide-ticket-header { display: flex; justify-content: space-between; gap: var(--space-2); align-items: center; margin-bottom: var(--space-2); font-size: .85rem; }
+    .guide-ticket-header strong { font-family: var(--font-heading); font-size: 1.30rem; color: var(--color-red-deep); font-weight: 400; }
+    .guide-ticket-legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: .78rem; margin-top: var(--space-3); }
+    .guide-legend-cell { display: inline-grid; place-items: center; width: 23px; height: 23px; margin-right: .25rem; border: 1px solid var(--color-line); background: var(--color-ticket-yellow); vertical-align: middle; }
+    .guide-notices { display: grid; gap: var(--space-3); }
+    .guide-footer { border-top: 1px solid var(--color-line); padding-top: var(--space-4); color: var(--color-muted); font-size: .85rem; }
+    @media (max-width: 760px) {
+      .guide-hero-grid, .guide-grid { grid-template-columns: 1fr; }
+      .guide-swatches { grid-template-columns: repeat(4, minmax(0,1fr)); }
+      .guide-hero { padding-block: 3.5rem var(--space-8); }
+      .stage-lantern { top: 0; }
+      .guide-hero-grid { gap: var(--space-4); }
+      .guide-sign { padding: var(--space-5); }
+    }
+    @media (max-width: 420px) {
+      .guide-shell { width: calc(100% - 1.25rem); }
+      .guide-header { gap: var(--space-2); }
+      .guide-nav { gap: var(--space-3); }
+      .guide-nav a { font-size: .78rem; }
+      .guide-panel { padding: var(--space-3); }
+      .guide-swatches { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .guide-ticket-header { font-size: .72rem; }
+      .ticket { padding: var(--space-3) var(--space-2); }
+      .guide-sign { padding: var(--space-5); }
+      .guide-sign p { font-size: .85rem; }
+      .guide-mobile-frame { padding: 6px; }
+    }
+  </style>
+</head>
+<body class="paper-texture">
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden">
+    <symbol id="draw-cage-art" viewBox="0 0 200 180">
+      <g fill="none" stroke="#ffc72c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M36 158h127M61 158l15-31m64 31-15-31"/>
+        <circle cx="101" cy="79" r="60" fill="#380d12" stroke="#FFC72C" stroke-width="5"/>
+        <ellipse cx="101" cy="79" rx="39" ry="60"/><ellipse cx="101" cy="79" rx="17" ry="60"/>
+        <ellipse cx="101" cy="79" rx="60" ry="24"/><path d="M41 79h120M101 19v120M48 50q53 25 106 0M48 108q53-25 106 0"/>
+        <path d="M101 79h67v-20h20" stroke-width="5"/><circle cx="188" cy="59" r="7" fill="#B3121F"/>
+        <path d="M63 137h76l-10 9H73z" fill="#FFC72C"/>
+      </g>
+      <g stroke="#7A0B14" stroke-width="1.5"><circle cx="76" cy="111" r="10" fill="#FFF4DC"/><circle cx="101" cy="118" r="10" fill="#FFC72C"/><circle cx="125" cy="109" r="10" fill="#FFF4DC"/></g>
+      <g fill="#2B1608" font-size="10" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle"><text x="76" y="114">7</text><text x="101" y="121">12</text><text x="125" y="112">8</text></g>
+    </symbol>
+  </svg>
+  <header class="guide-top">
+    <div class="guide-shell guide-header">
+      <span class="guide-brand">Lô tô Tết</span>
+      <nav class="guide-nav" aria-label="Các phần của bảng thiết kế">
+        <a href="#guide-colors">Màu sắc</a>
+        <a href="#guide-type">Chữ & chất liệu</a>
+        <a href="#guide-components">Thành phần</a>
+        <a href="#guide-draw">Con cờ số</a><a href="#guide-ticket">Tờ dò</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="guide-hero" aria-labelledby="guide-title">
+      <div class="stage-lantern stage-lantern-left" aria-hidden="true"><div class="stage-lantern-body"></div></div>
+      <div class="stage-lantern stage-lantern-right" aria-hidden="true"><div class="stage-lantern-body"></div></div>
+      <svg class="stage-fringe" aria-hidden="true">
+        <defs><pattern id="stage-tassel-pattern" width="16" height="26" patternUnits="userSpaceOnUse">
+          <path d="M0 2h16" stroke="#FFC72C" stroke-width="4"/><path d="M8 3v5" stroke="#FFC72C" stroke-width="2"/>
+          <circle cx="8" cy="9" r="3" fill="#FFC72C"/><path d="M8 11 3 23M8 11 6 25M8 11v15M8 11l2 14M8 11l5 12" stroke="#FFC72C" stroke-width="1.7" stroke-linecap="round"/>
+        </pattern></defs><rect width="100%" height="26" fill="url(#stage-tassel-pattern)"/>
+      </svg>
+      <div class="guide-shell guide-hero-grid">
+        <div class="sign guide-sign">
+          <p>Đêm gánh lô tô hội chợ ngày Tết</p>
+          <h1 id="guide-title" class="heading">Lô tô Tết</h1>
+          <p>Bảng thiết kế · Màu sắc, chữ, chất liệu và thành phần</p>
+        </div>
+        <figure class="guide-hero-art">
+          <img src="assets/goat.png" alt="Linh vật dê vui vẻ bên hoa mai, minh họa in khắc gỗ lấy cảm hứng từ tranh dân gian Đông Hồ" width="1536" height="1024">
+        </figure>
+      </div>
+    </section>
+    <div class="guide-shell guide-main">
+      <section id="guide-colors" class="guide-section" aria-labelledby="guide-colors-title">
+        <h2 id="guide-colors-title" class="heading guide-section-title">Màu sắc</h2>
+        <p class="guide-lead">Đỏ sân khấu, vàng ánh đèn, nền giấy điệp và sắc mộc của hội chợ đầu năm.</p>
+        <div class="guide-swatches">
+          <div class="guide-swatch"><div class="guide-swatch-color" style="--swatch:#B3121F;--swatch-text:#FFF4DC">#B3121F</div><div class="guide-swatch-info">Đỏ sân khấu</div></div>
+          <div class="guide-swatch"><div class="guide-swatch-color" style="--swatch:#7A0B14;--swatch-text:#FFF4DC">#7A0B14</div><div class="guide-swatch-info">Đỏ nhung</div></div>
+          <div class="guide-swatch"><div class="guide-swatch-color" style="--swatch:#FFC72C">#FFC72C</div><div class="guide-swatch-info">Vàng lộc</div></div>
+          <div class="guide-swatch"><div class="guide-swatch-color" style="--swatch:#F2789F">#F2789F</div><div class="guide-swatch-info">Hồng giấy</div></div>
+          <div class="guide-swatch"><div class="guide-swatch-color" style="--swatch:#2E6B3F;--swatch-text:#FFF4DC">#2E6B3F</div><div class="guide-swatch-info">Xanh mai</div></div>
+          <div class="guide-swatch"><div class="guide-swatch-color" style="--swatch:#FFF4DC">#FFF4DC</div><div class="guide-swatch-info">Giấy điệp</div></div>
+          <div class="guide-swatch"><div class="guide-swatch-color" style="--swatch:#2B1608;--swatch-text:#FFF4DC">#2B1608</div><div class="guide-swatch-info">Mực nâu</div></div>
+        </div>
+      </section>
+      <section id="guide-type" class="guide-section" aria-labelledby="guide-type-title">
+        <h2 id="guide-type-title" class="heading guide-section-title">Chữ &amp; chất liệu</h2>
+        <div class="guide-grid">
+          <article class="guide-panel">
+            <h3>Lobster · Tiêu đề</h3>
+            <p class="guide-type-display">Xuân về, kinh tới!</p>
+            <h3>Be Vietnam Pro · Nội dung</h3>
+            <p class="guide-sample">Chúc mừng năm mới!</p>
+            <p>Chọn tờ dò, theo dõi số đã quay, dằn số và báo kinh. Chơi bằng điểm vui, không tiền thật.</p>
+            <p class="guide-caption">Tiêu đề 28–56 px · Nội dung 16 px · Nhãn 14 px</p>
+          </article>
+          <article class="guide-panel">
+            <h3>Giấy điệp &amp; tờ dò màu</h3>
+            <div class="guide-materials">
+              <div class="guide-material paper-texture">Giấy điệp</div><div class="guide-material" style="background:var(--color-ticket-pink)">Giấy hồng</div><div class="guide-material" style="background:var(--color-ticket-green)">Giấy xanh</div>
+              <div class="guide-material" style="background:var(--color-ticket-yellow)">Giấy vàng</div><div class="guide-material"><span class="wood-marker" aria-label="Con cờ gỗ">7</span></div><div class="guide-material"><span class="ticket-cell ticket-cell-marked" style="display:grid;place-items:center;width:2.5rem;height:2.5rem"><span class="ticket-cell-number">12</span></span></div>
+            </div>
+            <p class="guide-caption">Màn nhung có nếp, dây tua rua vàng và bóng đèn tròn tĩnh. Giấy in có mép răng cưa, vân nhẹ.</p>
+          </article>
+        </div>
+      </section>
+      <section id="guide-components" class="guide-section" aria-labelledby="guide-components-title">
+        <h2 id="guide-components-title" class="heading guide-section-title">Thành phần</h2>
+        <p class="guide-lead">Các mẫu thị giác độc lập, chưa phải màn hình trò chơi. Không gửi lệnh đến server.</p>
+        <div class="guide-grid">
+          <article class="guide-panel">
+            <h3>Nút hành động</h3>
+            <div class="guide-row"><button type="button" class="button button-gold">Báo kinh!</button><button type="button" class="button button-primary">Bắt đầu</button><button type="button" class="button button-secondary">Quay lại</button><button type="button" class="button button-waiting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 21V3m0 1h13l-3 5 3 5H5" stroke-linejoin="round" stroke-linecap="round"/></svg>Chờ!</button><button type="button" class="button" disabled>Chưa thể bấm</button></div>
+            <p class="guide-caption">Nút ≥ 44 px. “Chờ!” là mẫu nút cờ riêng; “Chưa thể bấm” là nút bị khóa.</p>
+            <h3 style="margin-top:1.5rem">Vai trò &amp; trạng thái</h3>
+            <div class="guide-row"><span class="badge badge-host">Chủ phòng</span><span class="badge badge-player">Người chơi</span><span class="badge badge-viewer">Khán giả</span><span class="badge badge-waiting">Chờ ván sau</span></div>
+          </article>
+          <article class="guide-panel guide-form">
+            <h3>Trường nhập &amp; lựa chọn</h3>
+            <div class="field"><label for="guide-name">Tên người chơi</label><input id="guide-name" placeholder="Nhập tên của bạn" maxlength="24"></div>
+            <div class="field"><label for="guide-mode">Điều kiện thắng</label><select id="guide-mode"><option>Truyền thống</option><option>Kinh đôi</option><option>Full tờ</option></select></div>
+          </article>
+          <article class="guide-panel">
+            <h3>Bóng số &amp; điểm vui</h3>
+            <div class="guide-row"><span class="draw-ball">7</span><span class="draw-ball draw-ball-current" aria-label="Số hiện tại 39">39</span><span class="draw-ball draw-ball-golden" aria-label="Số Dê Vàng 79">79</span></div>
+            <p class="guide-caption">Số thường, số hiện tại, số Dê Vàng đã quay. Không tiết lộ số vàng khi chưa quay.</p>
+            <div class="guide-row"><span class="badge badge-player">Điểm: 100</span><span class="badge badge-host">Hũ lộc: 20 điểm</span></div>
+          </article>
+          <article class="guide-panel">
+            <h3>Phản hồi trạng thái</h3>
+            <div class="guide-notices">
+              <div class="notice"><strong>Đã chọn tờ.</strong> Sẵn sàng chơi!</div>
+              <div class="notice notice-wait"><strong>Tạm dừng.</strong> Chủ phòng mất kết nối.</div>
+              <div class="notice notice-error"><strong>Chưa đủ kinh.</strong> Hãy chúc mọi người một câu Tết vui vẻ!</div>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section id="guide-draw" class="guide-section" aria-labelledby="guide-draw-title">
+        <h2 id="guide-draw-title" class="heading guide-section-title">Con cờ số &amp; lồng cầu</h2>
+        <p class="guide-lead">Điểm nhìn chính của màn chơi: con cờ gỗ sơn đỏ, số lớn, bên cạnh lồng cầu. Mẫu tĩnh, không quay số.</p>
+        <div class="draw-stage"><div><div class="draw-marker-current" aria-label="Số hiện tại 39">39</div><span class="draw-stage-label">Số hiện tại</span></div><div><svg class="draw-cage" viewBox="0 0 200 180" role="img" aria-label="Lồng cầu quay bằng kim loại"><use href="#draw-cage-art"/></svg><span class="draw-stage-label">Lồng cầu quay</span></div></div>
+      </section>
+      <section id="guide-ticket" class="guide-section" aria-labelledby="guide-ticket-title">
+        <h2 id="guide-ticket-title" class="heading guide-section-title">Tờ dò giấy màu</h2>
+        <p class="guide-lead">Tờ 9 × 9 chia ba khối, mỗi khối ba hàng; năm số mỗi hàng, 45 số không lặp. Dấu bắp chỉ hỗ trợ theo dõi, không có quyền quyết định báo kinh.</p>
+        <div class="guide-grid">
+          <article class="guide-panel">
+            <div class="ticket">
+              <div class="guide-ticket-header"><strong>Tờ dò · Mẫu vàng</strong><span>9 hàng · 45 số</span></div>
+              <table class="ticket-grid" aria-label="Tờ dò mẫu gồm chín hàng và chín cột">
+                <tbody>
+              <tr><td class="ticket-cell ticket-cell-drawn ticket-cell-marked" aria-label="Số 1, đã quay, đã dằn"><span class="ticket-cell-number">1</span></td><td class="ticket-cell ticket-cell-drawn ticket-cell-marked" aria-label="Số 12, đã quay, đã dằn"><span class="ticket-cell-number">12</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell ticket-cell-drawn" aria-label="Số 31, đã quay"><span class="ticket-cell-number">31</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell ticket-cell-drawn" aria-label="Số 52, đã quay"><span class="ticket-cell-number">52</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 73"><span class="ticket-cell-number">73</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td></tr>
+              <tr><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 14"><span class="ticket-cell-number">14</span></td><td class="ticket-cell" aria-label="Số 21"><span class="ticket-cell-number">21</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell ticket-cell-drawn" aria-label="Số 43, đã quay"><span class="ticket-cell-number">43</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 61"><span class="ticket-cell-number">61</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 82"><span class="ticket-cell-number">82</span></td></tr>
+              <tr><td class="ticket-cell" aria-label="Số 3"><span class="ticket-cell-number">3</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 24"><span class="ticket-cell-number">24</span></td><td class="ticket-cell" aria-label="Số 35"><span class="ticket-cell-number">35</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 55"><span class="ticket-cell-number">55</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 76"><span class="ticket-cell-number">76</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td></tr>
+              <tr><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 16"><span class="ticket-cell-number">16</span></td><td class="ticket-cell" aria-label="Số 26"><span class="ticket-cell-number">26</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 45"><span class="ticket-cell-number">45</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 64"><span class="ticket-cell-number">64</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 85"><span class="ticket-cell-number">85</span></td></tr>
+              <tr><td class="ticket-cell" aria-label="Số 5"><span class="ticket-cell-number">5</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 28"><span class="ticket-cell-number">28</span></td><td class="ticket-cell" aria-label="Số 37"><span class="ticket-cell-number">37</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 57"><span class="ticket-cell-number">57</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 78"><span class="ticket-cell-number">78</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td></tr>
+              <tr><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 18"><span class="ticket-cell-number">18</span></td><td class="ticket-cell" aria-label="Số 29"><span class="ticket-cell-number">29</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 48"><span class="ticket-cell-number">48</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 66"><span class="ticket-cell-number">66</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 88"><span class="ticket-cell-number">88</span></td></tr>
+              <tr><td class="ticket-cell ticket-cell-drawn ticket-cell-marked" aria-label="Số 7, đã quay, đã dằn"><span class="ticket-cell-number">7</span></td><td class="ticket-cell ticket-cell-drawn ticket-cell-marked" aria-label="Số 19, đã quay, đã dằn"><span class="ticket-cell-number">19</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell ticket-cell-drawn ticket-cell-marked" aria-label="Số 39, đã quay, đã dằn"><span class="ticket-cell-number">39</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell ticket-cell-drawn ticket-cell-marked" aria-label="Số 59, đã quay, đã dằn"><span class="ticket-cell-number">59</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell ticket-cell-drawn ticket-cell-marked" aria-label="Số 79, đã quay, đã dằn"><span class="ticket-cell-number">79</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td></tr>
+              <tr><td class="ticket-cell" aria-label="Số 8"><span class="ticket-cell-number">8</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 23"><span class="ticket-cell-number">23</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 40"><span class="ticket-cell-number">40</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 68"><span class="ticket-cell-number">68</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 89"><span class="ticket-cell-number">89</span></td></tr>
+              <tr><td class="ticket-cell" aria-label="Số 9"><span class="ticket-cell-number">9</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 33"><span class="ticket-cell-number">33</span></td><td class="ticket-cell" aria-label="Số 49"><span class="ticket-cell-number">49</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 69"><span class="ticket-cell-number">69</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 90"><span class="ticket-cell-number">90</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="guide-ticket-legend"><span><span class="guide-legend-cell">5</span>Chưa quay</span><span><span class="guide-legend-cell ticket-cell-drawn">43</span>Đã quay</span><span><span class="guide-legend-cell ticket-cell-marked" style="position:relative"><span class="ticket-cell-number">7</span></span>Đã dằn</span></div>
+          </article>
+          <article class="guide-panel">
+            <h3>Biến thể giấy</h3>
+            <div class="ticket ticket-pink" style="margin-bottom:1rem"><strong class="heading" style="font-size:1.4rem">Tờ hồng</strong><p class="guide-caption">Giữ nguyên lưới và độ tương phản chữ.</p></div>
+            <div class="ticket ticket-green"><strong class="heading" style="font-size:1.4rem">Tờ xanh</strong><p class="guide-caption">Màu chỉ phân biệt tờ, không thay đổi luật.</p></div>
+            <p class="guide-caption">Khi triển khai thật, tờ và số tới từ server, client chỉ hiển thị và gửi ý định.</p>
+          </article>
+        </div>
+      </section>
+      <section id="guide-mobile" class="guide-section" aria-labelledby="guide-mobile-title">
+        <h2 id="guide-mobile-title" class="heading guide-section-title">Khung điện thoại 375 px</h2>
+        <p class="guide-lead">Mẫu đặt con cờ số và tờ dò theo chiều dọc, co vừa chiều ngang màn hình.</p>
+        <div class="guide-mobile-frame">
+          <div class="draw-stage"><div><div class="draw-marker-current" aria-label="Số hiện tại 39">39</div><span class="draw-stage-label">Số hiện tại</span></div><div><svg class="draw-cage" viewBox="0 0 200 180" role="img" aria-label="Lồng cầu quay bằng kim loại"><use href="#draw-cage-art"/></svg><span class="draw-stage-label">Lồng cầu quay</span></div></div>
+          <div class="ticket">
+              <div class="guide-ticket-header"><strong>Tờ dò · Mẫu vàng</strong><span>9 hàng · 45 số</span></div>
+              <table class="ticket-grid" aria-label="Tờ dò mẫu gồm chín hàng và chín cột">
+                <tbody>
+              <tr><td class="ticket-cell ticket-cell-drawn ticket-cell-marked" aria-label="Số 1, đã quay, đã dằn"><span class="ticket-cell-number">1</span></td><td class="ticket-cell ticket-cell-drawn ticket-cell-marked" aria-label="Số 12, đã quay, đã dằn"><span class="ticket-cell-number">12</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell ticket-cell-drawn" aria-label="Số 31, đã quay"><span class="ticket-cell-number">31</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell ticket-cell-drawn" aria-label="Số 52, đã quay"><span class="ticket-cell-number">52</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 73"><span class="ticket-cell-number">73</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td></tr>
+              <tr><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 14"><span class="ticket-cell-number">14</span></td><td class="ticket-cell" aria-label="Số 21"><span class="ticket-cell-number">21</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell ticket-cell-drawn" aria-label="Số 43, đã quay"><span class="ticket-cell-number">43</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 61"><span class="ticket-cell-number">61</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 82"><span class="ticket-cell-number">82</span></td></tr>
+              <tr><td class="ticket-cell" aria-label="Số 3"><span class="ticket-cell-number">3</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 24"><span class="ticket-cell-number">24</span></td><td class="ticket-cell" aria-label="Số 35"><span class="ticket-cell-number">35</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 55"><span class="ticket-cell-number">55</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 76"><span class="ticket-cell-number">76</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td></tr>
+              <tr><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 16"><span class="ticket-cell-number">16</span></td><td class="ticket-cell" aria-label="Số 26"><span class="ticket-cell-number">26</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 45"><span class="ticket-cell-number">45</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 64"><span class="ticket-cell-number">64</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 85"><span class="ticket-cell-number">85</span></td></tr>
+              <tr><td class="ticket-cell" aria-label="Số 5"><span class="ticket-cell-number">5</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 28"><span class="ticket-cell-number">28</span></td><td class="ticket-cell" aria-label="Số 37"><span class="ticket-cell-number">37</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 57"><span class="ticket-cell-number">57</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 78"><span class="ticket-cell-number">78</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td></tr>
+              <tr><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 18"><span class="ticket-cell-number">18</span></td><td class="ticket-cell" aria-label="Số 29"><span class="ticket-cell-number">29</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 48"><span class="ticket-cell-number">48</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 66"><span class="ticket-cell-number">66</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 88"><span class="ticket-cell-number">88</span></td></tr>
+              <tr><td class="ticket-cell ticket-cell-drawn ticket-cell-marked" aria-label="Số 7, đã quay, đã dằn"><span class="ticket-cell-number">7</span></td><td class="ticket-cell ticket-cell-drawn ticket-cell-marked" aria-label="Số 19, đã quay, đã dằn"><span class="ticket-cell-number">19</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell ticket-cell-drawn ticket-cell-marked" aria-label="Số 39, đã quay, đã dằn"><span class="ticket-cell-number">39</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell ticket-cell-drawn ticket-cell-marked" aria-label="Số 59, đã quay, đã dằn"><span class="ticket-cell-number">59</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell ticket-cell-drawn ticket-cell-marked" aria-label="Số 79, đã quay, đã dằn"><span class="ticket-cell-number">79</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td></tr>
+              <tr><td class="ticket-cell" aria-label="Số 8"><span class="ticket-cell-number">8</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 23"><span class="ticket-cell-number">23</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 40"><span class="ticket-cell-number">40</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 68"><span class="ticket-cell-number">68</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 89"><span class="ticket-cell-number">89</span></td></tr>
+              <tr><td class="ticket-cell" aria-label="Số 9"><span class="ticket-cell-number">9</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 33"><span class="ticket-cell-number">33</span></td><td class="ticket-cell" aria-label="Số 49"><span class="ticket-cell-number">49</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 69"><span class="ticket-cell-number">69</span></td><td class="ticket-cell ticket-cell-empty" aria-label="Ô trống"></td><td class="ticket-cell" aria-label="Số 90"><span class="ticket-cell-number">90</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+        </div>
+      </section>
+      <footer class="guide-footer">Lô tô Tết · Bản design system chờ duyệt · Font và hình minh họa lưu cục bộ.</footer>
+    </div>
+  </main>
+</body>
+</html>
