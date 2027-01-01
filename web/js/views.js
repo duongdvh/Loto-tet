@@ -17,9 +17,9 @@ const CAGE = `<svg class="draw-cage" viewBox="0 0 200 180" role="img" aria-label
       <g fill="none" stroke="#ffc72c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
         <path d="M36 158h127M61 158l15-31m64 31-15-31"/>
         <circle cx="101" cy="79" r="60" fill="#380d12" stroke="#FFC72C" stroke-width="5"/>
-        <ellipse cx="101" cy="79" rx="39" ry="60"/><ellipse cx="101" cy="79" rx="17" ry="60"/>
+        <g class="draw-cage-wheel"><ellipse cx="101" cy="79" rx="39" ry="60"/><ellipse cx="101" cy="79" rx="17" ry="60"/>
         <ellipse cx="101" cy="79" rx="60" ry="24"/><path d="M41 79h120M101 19v120M48 50q53 25 106 0M48 108q53-25 106 0"/>
-        <path d="M101 79h67v-20h20" stroke-width="5"/><circle cx="188" cy="59" r="7" fill="#B3121F"/>
+        </g><path d="M101 79h67v-20h20" stroke-width="5"/><circle cx="188" cy="59" r="7" fill="#B3121F"/>
         <path d="M63 137h76l-10 9H73z" fill="#FFC72C"/>
       </g>
       <g stroke="#7A0B14" stroke-width="1.5"><circle cx="76" cy="111" r="10" fill="#FFF4DC"/><circle cx="101" cy="118" r="10" fill="#FFC72C"/><circle cx="125" cy="109" r="10" fill="#FFF4DC"/></g>
@@ -58,7 +58,7 @@ function renderLobby(room,me,privateState,ui) {
 }
 function renderDrawStage(room) {
   const last=room.draws.at(-1);
-  return `<div class="draw-stage"><div><div class="draw-marker-current" aria-label="Số hiện tại ${last?.number??"chưa quay"}" ${last?.is_golden?'style="border-color:var(--color-gold)"':""}>${last?.number??"–"}</div><span class="draw-stage-label">${last?.is_golden?"Dê Vàng":"Số hiện tại"}</span></div><div>${CAGE}<span class="draw-stage-label">Lồng cầu quay</span></div></div>`;
+  return `<div class="draw-stage ${room.phase === "playing" && !room.is_paused_for_host ? "is-turning" : ""}"><div><div class="draw-marker-current" aria-label="Số hiện tại ${last?.number??"chưa quay"}" ${last?.is_golden?'style="border-color:var(--color-gold)"':""}>${last?.number??"–"}</div><span class="draw-stage-label">${last?.is_golden?"Dê Vàng":"Số hiện tại"}</span></div><div>${CAGE}<span class="draw-stage-label">Lồng cầu quay</span></div></div>`;
 }
 function renderDrawHistory(room) {
   return `<section class="app-panel"><h2>Đã quay ${room.draws.length}/90</h2>${room.draws.length?`<ol class="app-draw-history">${room.draws.map((draw,i)=>`<li class="draw-ball ${draw.is_golden?"draw-ball-golden":i===room.draws.length-1?"draw-ball-current":""}">${draw.number}</li>`).join("")}</ol>`:'<p class="app-draw-empty">Chưa có số nào.</p>'}</section>`;
