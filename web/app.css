@@ -122,3 +122,7 @@ html.app-large-text { font-size: 118%; }
   .viewer-number-grid { gap: 2px; }
   .viewer-number { font-size: clamp(.66rem,3.2vw,.9rem); }
 }
+
+.app-challenge-signal { display: flex; align-items: center; gap: var(--space-2); }
+#app-challenge-goat { width: 3.5rem; height: 3.5rem; object-fit: contain; }
+#app-challenge-goat[hidden] { display: none; }
