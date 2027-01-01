@@ -31,3 +31,7 @@ Kiểm tra trên Linux với `bash -n run.sh`, `cargo fmt --all -- --check`, `ca
 Chủ dự án giao Agent A phụ trách cả backend và giao diện, bao gồm `web/` và `design-system/`; Agent B đã dừng. Tiếp tục dùng một nhánh và một PR riêng cho mỗi bước. Chỉ squash-merge sau khi fmt, Clippy, test Rust, test Node và kiểm thử trình duyệt đều đạt. CONTRACT.md giữ nguyên; đề xuất riêng khi cần thêm message.
 
 Chủ dự án chỉ có iPhone. Kiểm thử máy chủ Rust trên Linux và ghi riêng các kiểm tra cần thiết bị iPhone thật.
+
+## Đề xuất Chờ kinh trong ván
+
+Hợp đồng chỉ có `set_waiting` ở phòng chờ. Nếu cần cờ Chờ kinh khi đang quay, chủ dự án cần chốt người được giơ cờ, thời hạn và việc cờ có ảnh hưởng đến nhịp quay hay không. Sau khi chốt mới đề xuất message và kiểm thử riêng.
