@@ -34,3 +34,26 @@
 - Tách bốn bóng góc khỏi dãy bóng cạnh để không vẽ chồng; dùng lại cho bảng hiệu.
 - Chrome headless: trang chủ và styleguide với `?mock=1`, viewport 320, 375, 1440 px. `clientWidth = scrollWidth` lần lượt 305, 360, 1425 px (thanh cuộn dọc 15 px); lề trái/phải bằng nhau. Không có lỗi console JavaScript, font cục bộ tải thành công. Kết quả này thay thế ghi chú chưa kiểm tra tràn ngang/console của hai trang ở trên.
 - Chưa kiểm tra trực quan các màn chơi còn lại và tích hợp server Rust trong lần chỉnh này.
+
+
+## Bước 6 — tích hợp với backend Rust thật (bị chặn tại khởi động)
+
+- Base main: `903cb84b643cb5c0130c4269e3d6c757db2c596b`. Đã đọc RULES.md, CONTRACT.md, code giao diện và server; không thay đổi file ngoài quyền Agent B.
+- Build thật trên Windows x64 bằng Rust GNU 1.101.0: `cargo build --offline --locked -p loto-server` thành công (toolchain, MinGW và cache 93 crate kiểm checksum trong thư mục tạm; không sửa Cargo.toml/Cargo.lock).
+- Chạy binary `loto-server.exe` thất bại: `Error: Os { code: 3, kind: NotFound, message: "The system cannot find the path specified." }`, exit 1. `GET http://127.0.0.1:3000/health` không kết nối được (ECONNREFUSED).
+- **Ghi cho Agent A:** `crates/server/src/game/mod.rs`, hàm `Game::new()`, mở trực tiếp `std::fs::File::open("/dev/urandom")?` trước khi bind HTTP trong `main.rs`. Windows không có thiết bị Unix này và WSL không được cài; README hiện mô tả môi trường Termux/Linux. Cần server Rust chạy thật trên Linux/Termux với URL thử nghiệm, hoặc nếu muốn hỗ trợ Windows thì Agent A đề xuất CSPRNG đa nền tảng theo CONTRACT và xin duyệt các file khóa nếu cần. Không tạo nguồn ngẫu nhiên giả, không thay backend. Đây là blocker môi trường/khả năng chạy Windows, chưa kết luận lỗi giao thức trên Linux.
+- Thêm `web/tests/real-integration.mjs`: Node 22+ dùng HTTP và WebSocket thật, không nhập mock, không sửa state server. Kiểm tra health/assets, tạo/vào phòng, 3 vai và dữ liệu riêng, luật tờ, quyền, chọn tờ, cấu hình Siêu tốc, quay số, kinh sai/khóa/thử thách, kinh hợp lệ tính từ các số server đã quay, điểm/hũ, ván mới, resume và chuyển chủ xị. Bài test chấm theo kết quả server, không cố định thứ tự quay; có thể chờ tối đa gần 5 phút. Không log token.
+- Cú pháp test mới đạt; đã thử chạy, dừng ngay tại HTTP prerequisite với ECONNREFUSED. **Chưa chạy thành công bất kỳ ca WebSocket thật nào.** Regression: `node web/tests/render-views.mjs` và `node web/tests/mock-protocol.mjs` đều đạt trên main. Không sửa logic UI khi chưa tái hiện lỗi.
+
+### Cách tiếp tục kiểm thử khi có server thật
+
+1. Agent A chạy từ main trên Linux/Termux: `cargo build --locked -p loto-server`, rồi chạy binary; xác nhận `/health` trả 204.
+2. Từ checkout PR (Node 22+): `node web/tests/real-integration.mjs http://127.0.0.1:3000` hoặc URL thử nghiệm do chủ dự án cung cấp. Test tạo phòng riêng, không thay dữ liệu phòng khác.
+3. Chrome mở URL server **không có `?mock=1`**; DevTools Network xác nhận WebSocket `/ws` status 101 và không tải `mock-server.js`. Mở riêng Host/Player/Viewer, dùng mã phòng thật; chọn 1–3 tờ, thử cấu hình, Chờ ở Lobby, bắt đầu, dằn, báo kinh, kiểm tra kết quả và ván mới/chốt buổi.
+4. Kiểm tra ngắt mạng Host/Player, nối lại, token riêng, trường hợp link chia sẻ, lỗi theo mã; đối chiếu trạng thái giữa các vai và đo tràn ở 320/375/1440px, console không lỗi. Siêu tốc không gọi audio, thiếu MP3 không ngăn hiển thị số.
+5. Khi có kết quả thực tế, cập nhật notes và PR; không tự đánh dấu tích hợp đạt hoặc merge trước khi chủ dự án duyệt.
+
+### File đổi trong bước này
+
+- `web/tests/real-integration.mjs`
+- `notes/agent-b.md`
