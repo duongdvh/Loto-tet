@@ -79,3 +79,19 @@
   .app-ticket-card .ticket-cell { font-size: clamp(.9rem,4.4vw,1.15rem); }
   .app-room-code { letter-spacing: .06em; }
 }
+
+/* Chuyển động chỉ minh họa trạng thái do server xác nhận. */
+.draw-cage-wheel { transform-origin: 101px 79px; }
+.is-turning .draw-cage-wheel { animation: cage-turn 3s linear infinite; }
+.is-marker-dropping::after { animation: marker-drop 360ms ease-out both; }
+.app-confetti { position: fixed; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; }
+.app-confetti span { position: absolute; left: var(--piece-x); top: -1rem; width: .45rem; height: .8rem; background: var(--color-gold); animation: confetti-fall 2.7s ease-in var(--piece-delay) both; }
+.app-confetti span:nth-child(3n) { background: var(--color-red); }
+.app-confetti span:nth-child(3n + 1) { background: var(--color-green); }
+@keyframes cage-turn { to { transform: rotate(360deg); } }
+@keyframes marker-drop { from { opacity: 0; transform: translateY(-1rem) rotate(-25deg) scale(.6); } to { opacity: 1; transform: translateY(0) rotate(16deg) scale(1); } }
+@keyframes confetti-fall { to { transform: translate(var(--piece-drift), 105vh) rotate(600deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .is-turning .draw-cage-wheel, .is-marker-dropping::after, .app-confetti span { animation: none; }
+  .app-confetti { display: none; }
+}
