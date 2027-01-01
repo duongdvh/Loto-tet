@@ -1,6 +1,15 @@
+function isLiveTransition(previous, next, isRestoring) {
+  return Boolean(previous && !isRestoring && next.room.round_id &&
+    previous.room.room_code === next.room.room_code && previous.room.round_id === next.room.round_id);
+}
+
+export function isWinningTransition(previous, next, isRestoring) {
+  return isLiveTransition(previous, next, isRestoring) && previous.room.phase !== "finished" &&
+    next.room.phase === "finished" && Boolean(next.room.round_result?.winners?.length);
+}
+
 export function showStateEffects(main, previous, next, isRestoring) {
-  if (!previous || isRestoring || previous.room.room_code !== next.room.room_code ||
-      previous.room.round_id !== next.room.round_id || !next.room.round_id ||
+  if (!isLiveTransition(previous,next,isRestoring) ||
       matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const oldMarkers = previous.private?.markers ?? [];
   const newMarkers = next.private?.markers ?? [];
@@ -10,8 +19,7 @@ export function showStateEffects(main, previous, next, isRestoring) {
       element.dataset.ticket === marker.ticket_id && Number(element.dataset.number) === marker.number);
     button?.closest(".ticket-cell")?.classList.add("is-marker-dropping");
   }
-  if (previous.room.phase === "finished" || next.room.phase !== "finished" ||
-      !next.room.round_result?.winners?.length) return;
+  if (!isWinningTransition(previous,next,isRestoring)) return;
   const confetti = document.createElement("div");
   confetti.className = "app-confetti";
   confetti.setAttribute("aria-hidden", "true");

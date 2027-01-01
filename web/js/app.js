@@ -4,7 +4,8 @@ import {escapeHtml} from "./ticket-view.js";
 import {getErrorMessage} from "./errors.js";
 import {createDrawAudio, isSoundEnabled} from "./draw-audio.js";
 import {getRoomEventMessage} from "./room-events.js";
-import {showStateEffects} from "./state-effects.js";
+import {createGameSounds} from "./game-sounds.js";
+import {isWinningTransition,showStateEffects} from "./state-effects.js";
 import {getInviteUrl,drawInviteQr} from "./invite-qr.js";
 import {createWakeLockController,shouldKeepScreenOn,vibrateClaim} from "./device-support.js";
 import {getWinnerCard,downloadWinnerCard} from "./winner-card.js";
@@ -19,13 +20,14 @@ const connection = document.querySelector("#connection-status");
 if(isMock)document.querySelector(".app-brand").href="./?mock=1";
 let socket = null, session = readSession(), snapshot = null, reconnectTimer = null;
 let noticeTimer = null, requestCounter = 0, reconnectDelayMs = 500;
-let offerSignature = "", selectionSignature = "", isAwaitingSnapshot = true;
 let pendingResumeId = null;
+let offerSignature = "", selectionSignature = "", isAwaitingSnapshot = true;
 const drawAudio = createDrawAudio({isMock});
 const roomSignalTimers = new Map();
 const ROOM_SIGNAL_DURATION_MS = 6500;
 const wakeLock=createWakeLockController();
-const ui = {isConnected:false,isInviteOpen:false,soundPreference:null,markerStyle:readMarkerStyle(),draftTickets:[],claimTickets:[]};
+const effectPreference = "loto-game-effects";
+const ui = {isEffectSoundOn:readEffectPreference(),isConnected:false,isInviteOpen:false,soundPreference:null,markerStyle:readMarkerStyle(),draftTickets:[],claimTickets:[]};
 
 function readSession() {
   try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch { return null; }
@@ -39,6 +41,11 @@ function saveSession() {
 function clearSavedSession() {
   try { if(readSavedSession()?.session_token===session?.session_token)localStorage.removeItem(SAVED_SESSION_KEY); } catch {}
 }
+const gameSounds = createGameSounds({isEnabled:ui.isEffectSoundOn});
+
+function readEffectPreference() {
+  try { return localStorage.getItem(effectPreference)!=="off"; } catch { return true; }
+}
 function readMarkerStyle() {
   try { return localStorage.getItem("loto-marker-style")==="wood"?"wood":"corn"; } catch { return "corn"; }
 }
@@ -50,17 +57,25 @@ function showNotice(message,isError=false) {
 function clearRoomSignals() {
   for (const kind of ["reaction","challenge"]) {
     clearTimeout(roomSignalTimers.get(kind));
-    document.querySelector(`#app-room-${kind}`).textContent = "";
+    resetSignal(kind);
   }
   roomSignalTimers.clear();
+}
+function resetSignal(kind) {
+  document.querySelector(`#app-room-${kind}`).textContent="";
+  if(kind==="challenge")document.querySelector("#app-challenge-goat").hidden=true;
 }
 function showRoomSignal(message) {
   const signal=getRoomEventMessage(message,snapshot?.room);
   if(!signal)return;
   const target=document.querySelector(`#app-room-${signal.kind}`);
   target.textContent=signal.text;
+  if(signal.kind==="challenge"){
+    document.querySelector("#app-challenge-goat").hidden=false;
+    gameSounds.play("challenge");
+  }
   clearTimeout(roomSignalTimers.get(signal.kind));
-  roomSignalTimers.set(signal.kind,setTimeout(()=>{target.textContent="";roomSignalTimers.delete(signal.kind);},ROOM_SIGNAL_DURATION_MS));
+  roomSignalTimers.set(signal.kind,setTimeout(()=>{resetSignal(signal.kind);roomSignalTimers.delete(signal.kind);},ROOM_SIGNAL_DURATION_MS));
 }
 function renderInviteQr() {
   const canvas=document.querySelector("#room-invite-qr");
@@ -149,6 +164,7 @@ function acceptState(next) {
   updateSelections(next);
   const previous=snapshot, isRestoring=isAwaitingSnapshot;
   snapshot=next;isAwaitingSnapshot=false;pendingResumeId=null;ui.isConnected=true;render();
+  if(isWinningTransition(previous,next,isRestoring))gameSounds.play("win");
   showStateEffects(main,previous,next,isRestoring);
 }
 function acceptMessage(raw) {
@@ -156,9 +172,9 @@ function acceptMessage(raw) {
   try{message=JSON.parse(raw);}catch{showNotice("Phản hồi không đọc được.",true);return;}
   switch(message.type) {
     case "session_ready":
-      if(session?.participant_id!==message.participant_id || session?.room_code!==message.room_code){ui.soundPreference=null;ui.isInviteOpen=false;}
       if(pendingResumeId&&message.request_id!==pendingResumeId)break;
-      session={room_code:message.room_code,participant_id:message.participant_id,role:message.role,session_token:message.session_token,host_token:message.host_token};saveSession();isAwaitingSnapshot=true;clearRoomSignals();drawAudio.stop();break;
+      if(session?.participant_id!==message.participant_id || session?.room_code!==message.room_code){ui.soundPreference=null;ui.isInviteOpen=false;}
+      session={room_code:message.room_code,participant_id:message.participant_id,role:message.role,session_token:message.session_token,host_token:message.host_token};saveSession();isAwaitingSnapshot=true;clearRoomSignals();drawAudio.stop();gameSounds.stop();break;
     case "state":acceptState(message);break;
     case "host_granted":if(session){session.host_token=message.host_token;session.role="host";saveSession();}break;
     case "error":
@@ -168,7 +184,7 @@ function acceptMessage(raw) {
           message.code==="SESSION_ENDED";
         if(!isInvalid){socket.close();break;}
         pendingResumeId=null;clearSavedSession();session=null;snapshot=null;saveSession();
-        ui.soundPreference=null;ui.isInviteOpen=false;clearRoomSignals();drawAudio.stop();
+        ui.soundPreference=null;ui.isInviteOpen=false;clearRoomSignals();drawAudio.stop();gameSounds.stop();
         ui.isConnected=socket.readyState===1;render();
       }
       break;
@@ -183,12 +199,13 @@ async function connect() {
     const current=await createTransport(isMock);socket=current;
     current.addEventListener("open",()=>{if(socket!==current)return;reconnectDelayMs=500;isAwaitingSnapshot=true;if(session&&resumeSession(session))return;ui.isConnected=true;render();});
     current.addEventListener("message",event=>{if(socket===current)acceptMessage(event.data);});
-    current.addEventListener("close",()=>{if(socket!==current)return;ui.isConnected=false;pendingResumeId=null;drawAudio.stop();clearRoomSignals();render();reconnectTimer=setTimeout(connect,reconnectDelayMs);reconnectDelayMs=Math.min(8000,reconnectDelayMs*2);});
+    current.addEventListener("close",()=>{if(socket!==current)return;ui.isConnected=false;pendingResumeId=null;drawAudio.stop();gameSounds.stop();clearRoomSignals();render();reconnectTimer=setTimeout(connect,reconnectDelayMs);reconnectDelayMs=Math.min(8000,reconnectDelayMs*2);});
     current.addEventListener("error",()=>{if(socket===current)showNotice("Kết nối gián đoạn. Đang thử lại.",true);});
-  }catch{ui.isConnected=false;pendingResumeId=null;drawAudio.stop();clearRoomSignals();render();reconnectTimer=setTimeout(connect,reconnectDelayMs);reconnectDelayMs=Math.min(8000,reconnectDelayMs*2);}
+  }catch{ui.isConnected=false;pendingResumeId=null;drawAudio.stop();gameSounds.stop();clearRoomSignals();render();reconnectTimer=setTimeout(connect,reconnectDelayMs);reconnectDelayMs=Math.min(8000,reconnectDelayMs*2);}
 }
 function handleForm(event) {
   const form=event.target;if(!form.dataset.form)return;event.preventDefault();
+  gameSounds.unlock();
   const data=new FormData(form),name=String(data.get("name")??"").trim();
   switch(form.dataset.form){
     case "create":drawAudio.unlock();send("create_room",{name});break;
@@ -216,11 +233,12 @@ async function shareRoom() {
   catch{showNotice(url);}
 }
 function leaveRoom() {
-  clearSavedSession();session=null;snapshot=null;saveSession();ui.soundPreference=null;ui.isInviteOpen=false;clearRoomSignals();drawAudio.stop();offerSignature="";selectionSignature="";ui.draftTickets=[];ui.claimTickets=[];
+  clearSavedSession();session=null;snapshot=null;saveSession();ui.soundPreference=null;ui.isInviteOpen=false;clearRoomSignals();drawAudio.stop();gameSounds.stop();offerSignature="";selectionSignature="";ui.draftTickets=[];ui.claimTickets=[];
   const previous=socket;socket=null;pendingResumeId=null;ui.isConnected=false;previous?.close();render();connect();
 }
 function handleAction(event) {
   const button=event.target.closest("[data-action]");if(!button||button.disabled)return;
+  if(button.dataset.action!=="effect-sound")gameSounds.unlock();
   if(button.dataset.action==="resume"){const saved=readSavedSession();if(saved&&!pendingResumeId){session=saved;if(!resumeSession(saved))session=null;}return;}
   if(!snapshot||!session)return;
   const room=snapshot.room,me=room.participants.find(p=>p.participant_id===session.participant_id);
@@ -239,6 +257,11 @@ function handleAction(event) {
     case "claim":{if(!ui.claimTickets.length){showNotice("Chọn ít nhất một tờ muốn báo kinh.",true);break;}if(send("claim",{round_id:room.round_id,draw_index:room.draws.at(-1).draw_index,ticket_ids:ui.claimTickets}))vibrateClaim();break;}
     case "new-round":sendHost("return_to_lobby");break;
     case "end":sendHost("end_session");break;
+    case "effect-sound":
+      ui.isEffectSoundOn=!ui.isEffectSoundOn;
+      gameSounds.setEnabled(ui.isEffectSoundOn);
+      try{localStorage.setItem(effectPreference,ui.isEffectSoundOn?"on":"off");}catch{}
+      render();break;
     case "sound":
       ui.soundPreference=!isSoundEnabled(me?.role,ui.soundPreference);
       if(ui.soundPreference)drawAudio.unlock();else drawAudio.stop();

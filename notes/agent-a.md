@@ -25,3 +25,9 @@ Luồng `node web/tests/real-integration.mjs http://127.0.0.1:3000 --pause-only`
 - Chạy lại các ca timer giữa hai ván, lệnh đến sát hạn, token theo phòng/socket, dữ liệu riêng, giới hạn kích thước và tần suất. Không sửa core trong lần này.
 
 Kiểm tra trên Linux với `bash -n run.sh`, `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings` và `cargo test --locked --workspace`. Chưa chạy trên Termux qua Cloudflare hoặc kiểm tra tiếng hô trên iPhone.
+
+## Tiếp quản giao diện và backend
+
+Chủ dự án giao Agent A phụ trách cả backend và giao diện, bao gồm `web/` và `design-system/`; Agent B đã dừng. Tiếp tục dùng một nhánh và một PR riêng cho mỗi bước. Chỉ squash-merge sau khi fmt, Clippy, test Rust, test Node và kiểm thử trình duyệt đều đạt. CONTRACT.md giữ nguyên; đề xuất riêng khi cần thêm message.
+
+Chủ dự án chỉ có iPhone. Kiểm thử máy chủ Rust trên Linux và ghi riêng các kiểm tra cần thiết bị iPhone thật.
