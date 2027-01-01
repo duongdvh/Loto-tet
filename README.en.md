@@ -30,6 +30,7 @@ After [starting the server](#installation), open the [game](http://127.0.0.1:300
 - [System requirements](#system-requirements)
 - [Installation](#installation)
 - [How to play](#how-to-play)
+- [Playing on iPhone](#playing-on-iphone)
 - [Configuration](#configuration)
 - [Directory structure](#directory-structure)
 - [Testing](#testing)
@@ -51,7 +52,7 @@ The server maintains state, draws numbers, and calculates scores; browsers recei
 - Three win conditions, two independent options, a five-second shared-win window, scores, a bonus point pot, and end-of-session awards.
 - Corn or wooden markers; waiting in the lobby; false-claim challenges and reactions.
 - Animated draw cage, falling markers, and confetti; respects system reduced-motion preferences.
-- Support for 90 spoken-number MP3s, with per-device sound controls. Sound is enabled for the host by default.
+- Support for 90 spoken-number MP3s. Number calls and game sound effects have separate per-device toggles; number calls are enabled for the host by default.
 - Resume a session within 30 minutes of server-detected disconnection; pause scheduled draws when the host disconnects and support host transfer.
 
 - Local invite QR without tokens, TV Viewer 1–90 board, 1080×1080 winner PNG, large text, wake lock/vibration when supported.
@@ -141,6 +142,15 @@ No npm install is required for the interface. The `web/` contents are embedded i
 6. View results; the host selects **Ván mới** (New round) or **Chốt buổi** (End session).
 
 Example: in Traditional mode, when a new number completes a five-number row on your ticket, select that ticket and claim immediately. Valid claims for the same draw within the claim window are counted as shared wins.
+
+### Playing on iPhone
+
+1. Open the room's HTTPS link in Safari. If the host shares a QR code, scan it with Camera and open the link.
+2. Enter your name and select **Player**. Choose one to three tickets, or select **Viewer** to watch the common number board.
+3. Use **Large text** if needed. Number calls and game sound effects have separate toggles. Safari requires a tap to unlock audio.
+4. If your connection drops, leave the tab open to reconnect automatically. If you close the tab, reopen the same address and select the rejoin option within 30 minutes of the server detecting the disconnection.
+
+The iPhone runs the browser client; a Linux or Android/Termux machine runs the Rust server. On the same Wi-Fi network, use the server's local IP and port `3000`. From another network, use the tunnel's HTTPS URL.
 
 ## Configuration
 
@@ -233,7 +243,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md#english) for reporting bugs, opening pull
 No. They only need a browser and the server URL.
 
 **Why can't I hear the calls?**  
-Check the sound toggle, interact with the page if autoplay is blocked, and check the files in `so/`. Speed mode and mock mode do not play audio.
+Check the number-call toggle, interact with the page if autoplay is blocked, and check the files in `so/`. Speed mode and mock mode do not play spoken calls. Game sound effects have a separate toggle.
 
 **Do I need to choose tickets again if I lose my connection?**  
 If you resume a valid session within the 30-minute retention window, the server retains tickets, markers, and scores. Restarting the server loses sessions.
