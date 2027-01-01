@@ -30,6 +30,7 @@ Sau khi [khởi động máy chủ](#cài-đặt), mở [trò chơi](http://127.
 - [Yêu cầu hệ thống](#yêu-cầu-hệ-thống)
 - [Cài đặt](#cài-đặt)
 - [Cách chơi](#cách-chơi)
+- [Chơi trên iPhone](#chơi-trên-iphone)
 - [Cấu hình](#cấu-hình)
 - [Cấu trúc thư mục](#cấu-trúc-thư-mục)
 - [Kiểm thử](#kiểm-thử)
@@ -51,8 +52,10 @@ Máy chủ giữ trạng thái, quay số và chấm điểm; trình duyệt c�
 - Ba điều kiện thắng, hai tùy chọn độc lập, xét trùng kinh trong 5 giây, điểm, hũ lộc và danh hiệu cuối buổi.
 - Dằn số bằng hạt bắp hoặc con cờ gỗ; Chờ ở phòng chờ; thử thách khi kinh sai và biểu cảm.
 - Hiệu ứng lồng cầu quay, vật dằn rơi, pháo giấy; hỗ trợ giảm chuyển động theo tùy chọn hệ thống.
-- Hỗ trợ bộ 90 MP3 hô số, bật/tắt tiếng theo từng thiết bị. Chủ xị mặc định bật tiếng.
+- Hỗ trợ bộ 90 MP3 hô số. Tiếng hô và âm hiệu ứng có nút bật/tắt riêng trên mỗi thiết bị; mặc định chủ xị bật tiếng hô.
 - Khôi phục phiên trong 30 phút từ khi ngắt kết nối được server phát hiện; tạm dừng lịch quay khi chủ xị mất kết nối và hỗ trợ chuyển quyền.
+
+- QR mời phòng tạo cục bộ không token, Viewer TV bảng 1–90, thiệp PNG 1080×1080 cho người thắng, chế độ chữ to, wake lock/rung nếu thiết bị hỗ trợ.
 
 | Điều kiện / tùy chọn | Luật |
 | --- | --- |
@@ -77,7 +80,7 @@ Máy chủ giữ trạng thái, quay số và chấm điểm; trình duyệt c�
 
 ## Yêu cầu hệ thống
 
-- Máy chủ: Android có Termux hoặc Linux có trình biên dịch Rust/Cargo, Git và Bash. Rust cần tương thích với `Cargo.lock`; phiên bản tối thiểu chính thức: [CẦN BỔ SUNG].
+- Máy chủ: Android/Termux hoặc Linux; Windows qua WSL 2 và macOS có hướng dẫn riêng (chưa xác minh trực tiếp), VPS Ubuntu/Debian có cấu hình triển khai mẫu. Cần Rust/Cargo tương thích `Cargo.lock`, Git và Bash; phiên bản Rust tối thiểu: [CẦN BỔ SUNG].
 - `cloudflared` để mở tunnel Internet, `unzip` để giải nén bộ giọng hô.
 - Người chơi: trình duyệt hiện đại hỗ trợ WebSocket và JavaScript modules, kết nối tới máy chủ. Không cần cài Rust trên thiết bị chỉ chơi.
 - Phát triển: Node.js 22+ để chạy bộ kiểm thử JavaScript; Rustfmt và Clippy để kiểm tra Rust.
@@ -85,6 +88,17 @@ Máy chủ giữ trạng thái, quay số và chấm điểm; trình duyệt c�
 Windows native chưa được hỗ trợ để chạy server: mã nguồn hiện đọc `/dev/urandom`. Xem [ghi chú Agent B](notes/agent-b.md).
 
 ## Cài đặt
+
+**Hướng dẫn đầy đủ:** [Triển khai đa môi trường](docs/DEPLOYMENT.md).
+
+| Môi trường | Hướng dẫn |
+| --- | --- |
+| Android / Termux | [Quick Tunnel](docs/DEPLOYMENT.md#1-android--termux) hoặc LAN |
+| Linux PC (Ubuntu/Debian) | [Cài Rust và build](docs/DEPLOYMENT.md#2-linux-pc--ubuntu--debian) |
+| Windows 10/11 | [WSL 2](docs/DEPLOYMENT.md#3-windows-1011-wsl-2), không chạy server native |
+| macOS | [Build từ mã nguồn](docs/DEPLOYMENT.md#4-macos), chưa kiểm thử |
+| VPS Ubuntu/Debian | [systemd, HTTPS với Caddy](docs/DEPLOYMENT.md#7-vps-ubuntudebian--systemd-và-https), cấu hình mẫu chưa triển khai thật |
+
 
 ### Android / Termux — chơi qua Internet
 
@@ -103,7 +117,7 @@ Script build release với một tác vụ biên dịch, cài các MP3 còn thi�
 
 ### Linux / Termux — chạy nội bộ
 
-Nếu chưa clone, chạy hai dòng đầu; nếu đã clone, vào thư mục gốc repo rồi chạy từ dòng `cargo build`.
+Cài Git, Rust/Cargo và unzip trước (xem [Linux PC](docs/DEPLOYMENT.md#2-linux-pc--ubuntu--debian)). Nếu chưa clone, chạy hai dòng đầu; nếu đã clone, vào thư mục gốc repo rồi chạy từ dòng `cargo build`.
 
 ```sh
 git clone https://github.com/duongdvh/Loto-tet.git
@@ -128,6 +142,15 @@ Không cần npm install để chạy giao diện. Nội dung `web/` được nh
 6. Xem kết quả; chủ xị chọn **Ván mới** hoặc **Chốt buổi**.
 
 Ví dụ: ở luật Truyền thống, khi số mới hoàn thành hàng gồm 5 số trên tờ, chọn tờ đó và báo KINH ngay. Các báo hợp lệ cùng lượt trong cửa sổ xét kinh được tính đồng thắng.
+
+### Chơi trên iPhone
+
+1. Mở link HTTPS của phòng trong Safari. Nếu chủ xị đưa mã QR, quét bằng Camera rồi mở link.
+2. Nhập tên và chọn **Người chơi**. Chọn từ 1 đến 3 tờ, hoặc chọn **Khán giả** để xem bảng số chung.
+3. Nếu cần, bấm **Chữ to**. Trong phòng, nút **Bật tiếng hô** điều khiển giọng MP3, nút **Bật âm hiệu ứng** điều khiển tiếng báo kinh. Safari cần thao tác chạm để mở âm thanh.
+4. Khi mất mạng, để tab mở để tự vào lại. Nếu đã đóng tab, mở lại cùng địa chỉ và bấm **Vào lại phiên** trong vòng 30 phút kể từ lúc server phát hiện mất kết nối.
+
+iPhone chạy giao diện trong Safari. Máy Linux hoặc Android có Termux chạy máy chủ Rust. Nếu cùng Wi-Fi, mở IP nội bộ của máy chủ kèm cổng `3000`. Nếu khác mạng, dùng URL HTTPS của tunnel.
 
 ## Cấu hình
 
@@ -162,10 +185,12 @@ Loto-tet/
 │   ├── app.css
 │   └── tokens.css
 ├── design-system/      # Tài liệu thiết kế
+├── docs/               # Triển khai đa môi trường (VN/EN)
 ├── notes/              # Ghi chú Agent A/B
 ├── Cargo.toml
 ├── Cargo.lock
 ├── CONTRACT.md
+├── CONTRIBUTING.md
 ├── RULES.md
 └── run.sh
 ```
@@ -182,8 +207,10 @@ cargo test --locked --workspace
 node web/tests/mock-protocol.mjs
 node web/tests/mock-modes.mjs
 node web/tests/audio-events.mjs
+node web/tests/game-sounds.mjs
 node web/tests/render-views.mjs
 node web/tests/state-effects.mjs
+node web/tests/room-experience.mjs
 ```
 
 Sau khi server thật đã chạy (ở terminal khác), kiểm thử tích hợp:
@@ -198,12 +225,12 @@ Có thể thêm `--mode=double_kinh`, `--mode=full_ticket`, `--golden` hoặc `-
 
 - [x] Luật chơi, phòng, kết nối WebSocket và khôi phục phiên.
 - [x] Giao diện, mock server, tiếng hô, biểu cảm và hiệu ứng Tết.
-- [ ] QR mời phòng, Viewer TV, thiệp khoe kinh và hỗ trợ thiết bị — [PR #16](https://github.com/duongdvh/Loto-tet/pull/16), chờ duyệt; chưa có trên main.
+- [x] QR mời phòng, Viewer TV, thiệp khoe kinh và hỗ trợ thiết bị — [PR #16](https://github.com/duongdvh/Loto-tet/pull/16) đã merge.
 - [ ] Xác minh thêm trên thiết bị thật, gồm 90 MP3 và các chế độ thắng qua tunnel (xem [ghi chú](notes/agent-b.md)).
 
 ## Đóng góp
 
-Hướng dẫn đóng góp riêng `CONTRIBUTING.md`: **[CẦN BỔ SUNG]**. Hiện tại, đọc [RULES.md](RULES.md), [CONTRACT.md](CONTRACT.md) và ghi chú của agent trước khi sửa.
+Đọc [CONTRIBUTING.md](CONTRIBUTING.md#tiếng-việt) để biết cách báo lỗi, mở PR và kiểm thử. Tuân thủ [RULES.md](RULES.md), [CONTRACT.md](CONTRACT.md) và ghi chú của agent.
 
 - Bắt đầu từ main mới nhất, tạo nhánh riêng, chỉ sửa file thuộc phạm vi được giao.
 - Chạy kiểm thử tương ứng, ghi rõ file thay đổi và cách kiểm tra rồi mở Pull Request vào main.
@@ -216,7 +243,7 @@ Hướng dẫn đóng góp riêng `CONTRIBUTING.md`: **[CẦN BỔ SUNG]**. Hi�
 Không. Chỉ cần trình duyệt và URL máy chủ.
 
 **Tại sao không nghe tiếng hô?**  
-Kiểm tra nút bật tiếng, tương tác với trang nếu trình duyệt chặn tự phát và kiểm tra tệp trong `so/`. Siêu tốc và mock không phát âm thanh.
+Kiểm tra nút bật tiếng hô, tương tác với trang nếu trình duyệt chặn tự phát và kiểm tra tệp trong `so/`. Siêu tốc và mock không phát tiếng hô. Âm hiệu ứng có nút bật/tắt riêng.
 
 **Mất mạng có phải chọn lại tờ không?**  
 Nếu khôi phục phiên hợp lệ trong thời gian lưu phiên 30 phút, server giữ tờ, dấu dằn và điểm. Khởi động lại server sẽ mất phiên.
@@ -229,7 +256,7 @@ Chơi thật cần server Rust và WebSocket. Có thể xem mock qua HTTP với 
 
 ## Giấy phép và liên hệ
 
-- **Giấy phép dự án:** [CẦN BỔ SUNG] — chưa có file LICENSE ở thư mục gốc. Không mặc định mã nguồn được cấp phép tái sử dụng chỉ vì repo công khai.
-- **Chủ repo / liên hệ GitHub:** [@duongdvh](https://github.com/duongdvh). Email hoặc kênh liên hệ riêng: [CẦN BỔ SUNG].
+- **Giấy phép dự án:** [CẦN BỔ SUNG] — chưa có LICENSE ở thư mục gốc; chờ xác nhận loại giấy phép trước khi thêm.
+- **Chủ repo / liên hệ GitHub:** [@duongdvh](https://github.com/duongdvh). Báo lỗi và đề xuất qua [GitHub Issues](https://github.com/duongdvh/Loto-tet/issues). Email hoặc kênh liên hệ riêng: [CẦN BỔ SUNG].
 - **Cảm ơn:** Agent A/B (xem [notes/](notes/)), [TTSFree](https://ttsfree.com/vn) và [nguồn tham khảo câu rao](https://lotovui.com/blogs/cau-rao-loto-dan-gian-vui-nhon).
 - Font đi kèm giấy phép OFL riêng: [Lobster](web/fonts/Lobster-OFL.txt), [Be Vietnam Pro](web/fonts/BeVietnamPro-OFL.txt).

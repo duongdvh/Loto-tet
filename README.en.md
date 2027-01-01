@@ -30,6 +30,7 @@ After [starting the server](#installation), open the [game](http://127.0.0.1:300
 - [System requirements](#system-requirements)
 - [Installation](#installation)
 - [How to play](#how-to-play)
+- [Playing on iPhone](#playing-on-iphone)
 - [Configuration](#configuration)
 - [Directory structure](#directory-structure)
 - [Testing](#testing)
@@ -51,8 +52,10 @@ The server maintains state, draws numbers, and calculates scores; browsers recei
 - Three win conditions, two independent options, a five-second shared-win window, scores, a bonus point pot, and end-of-session awards.
 - Corn or wooden markers; waiting in the lobby; false-claim challenges and reactions.
 - Animated draw cage, falling markers, and confetti; respects system reduced-motion preferences.
-- Support for 90 spoken-number MP3s, with per-device sound controls. Sound is enabled for the host by default.
+- Support for 90 spoken-number MP3s. Number calls and game sound effects have separate per-device toggles; number calls are enabled for the host by default.
 - Resume a session within 30 minutes of server-detected disconnection; pause scheduled draws when the host disconnects and support host transfer.
+
+- Local invite QR without tokens, TV Viewer 1–90 board, 1080×1080 winner PNG, large text, wake lock/vibration when supported.
 
 | Win condition / option | Rule |
 | --- | --- |
@@ -77,7 +80,7 @@ The win condition must be newly achieved on the current number. Manual markers h
 
 ## System requirements
 
-- Server: Android with Termux or Linux with the Rust compiler/Cargo, Git, and Bash. Rust must be compatible with `Cargo.lock`; official minimum version: [CẦN BỔ SUNG] (to be added).
+- Server: Android/Termux or Linux; Windows via WSL 2 and macOS have separate instructions (not directly verified), and Ubuntu/Debian VPS has an example deployment configuration. Rust/Cargo compatible with `Cargo.lock`, Git, and Bash are required; minimum Rust version: [CẦN BỔ SUNG] (to be added).
 - `cloudflared` for Internet tunneling and `unzip` for extracting the voice pack.
 - Players: a modern browser supporting WebSocket and JavaScript modules, with access to the server. Rust is not required on player-only devices.
 - Development: Node.js 22+ for JavaScript tests; Rustfmt and Clippy for Rust checks.
@@ -85,6 +88,17 @@ The win condition must be newly achieved on the current number. Manual markers h
 Native Windows server execution is not currently supported: the source reads `/dev/urandom`. See [Agent B's notes](notes/agent-b.md).
 
 ## Installation
+
+**Full guide:** [Multi-environment deployment](docs/DEPLOYMENT.en.md).
+
+| Environment | Guide |
+| --- | --- |
+| Android / Termux | [Quick Tunnel](docs/DEPLOYMENT.en.md#1-android--termux) or LAN |
+| Linux PC (Ubuntu/Debian) | [Install Rust and build](docs/DEPLOYMENT.en.md#2-linux-pc--ubuntu--debian) |
+| Windows 10/11 | [WSL 2](docs/DEPLOYMENT.en.md#3-windows-1011-wsl-2), no native server |
+| macOS | [Build from source](docs/DEPLOYMENT.en.md#4-macos), not tested |
+| Ubuntu/Debian VPS | [systemd, HTTPS with Caddy](docs/DEPLOYMENT.en.md#7-ubuntudebian-vps--systemd-and-https), example not deployed to a real VPS |
+
 
 ### Android / Termux — play over the Internet
 
@@ -103,7 +117,7 @@ The script builds a release with one compilation job, installs missing MP3s, sta
 
 ### Linux / Termux — local server
 
-If the repository is not cloned yet, run the first two lines; otherwise enter the repository root and start from `cargo build`.
+Install Git, Rust/Cargo, and unzip first (see [Linux PC](docs/DEPLOYMENT.en.md#2-linux-pc--ubuntu--debian)). If the repository is not cloned yet, run the first two lines; otherwise enter the repository root and start from `cargo build`.
 
 ```sh
 git clone https://github.com/duongdvh/Loto-tet.git
@@ -128,6 +142,15 @@ No npm install is required for the interface. The `web/` contents are embedded i
 6. View results; the host selects **Ván mới** (New round) or **Chốt buổi** (End session).
 
 Example: in Traditional mode, when a new number completes a five-number row on your ticket, select that ticket and claim immediately. Valid claims for the same draw within the claim window are counted as shared wins.
+
+### Playing on iPhone
+
+1. Open the room's HTTPS link in Safari. If the host shares a QR code, scan it with Camera and open the link.
+2. Enter your name and select **Player**. Choose one to three tickets, or select **Viewer** to watch the common number board.
+3. Use **Large text** if needed. Number calls and game sound effects have separate toggles. Safari requires a tap to unlock audio.
+4. If your connection drops, leave the tab open to reconnect automatically. If you close the tab, reopen the same address and select the rejoin option within 30 minutes of the server detecting the disconnection.
+
+The iPhone runs the browser client; a Linux or Android/Termux machine runs the Rust server. On the same Wi-Fi network, use the server's local IP and port `3000`. From another network, use the tunnel's HTTPS URL.
 
 ## Configuration
 
@@ -162,10 +185,12 @@ Loto-tet/
 │   ├── app.css
 │   └── tokens.css
 ├── design-system/      # Design documentation
+├── docs/               # Multi-environment deployment (VN/EN)
 ├── notes/              # Agent A/B notes
 ├── Cargo.toml
 ├── Cargo.lock
 ├── CONTRACT.md
+├── CONTRIBUTING.md
 ├── RULES.md
 └── run.sh
 ```
@@ -182,8 +207,10 @@ cargo test --locked --workspace
 node web/tests/mock-protocol.mjs
 node web/tests/mock-modes.mjs
 node web/tests/audio-events.mjs
+node web/tests/game-sounds.mjs
 node web/tests/render-views.mjs
 node web/tests/state-effects.mjs
+node web/tests/room-experience.mjs
 ```
 
 Once the real server is running (in another terminal), run the integration test:
@@ -198,12 +225,12 @@ Add `--mode=double_kinh`, `--mode=full_ticket`, `--golden`, or `--pause-only` as
 
 - [x] Game rules, rooms, WebSocket connections, and session recovery.
 - [x] Interface, mock server, voice calls, reactions, and Tết effects.
-- [ ] Invite QR, TV Viewer, victory cards, and device support — [PR #16](https://github.com/duongdvh/Loto-tet/pull/16), awaiting review; not on main.
+- [x] Invite QR, TV Viewer, victory cards, and device support — [PR #16](https://github.com/duongdvh/Loto-tet/pull/16) merged.
 - [ ] Further verification on real devices, including all 90 MP3s and win modes over the tunnel (see [notes](notes/agent-b.md)).
 
 ## Contributing
 
-Dedicated `CONTRIBUTING.md`: **[CẦN BỔ SUNG]** (to be added). For now, read [RULES.md](RULES.md), [CONTRACT.md](CONTRACT.md), and agent notes before making changes.
+Read [CONTRIBUTING.md](CONTRIBUTING.md#english) for reporting bugs, opening pull requests, and testing. Follow [RULES.md](RULES.md), [CONTRACT.md](CONTRACT.md), and agent notes.
 
 - Start from the latest main, create a separate branch, and modify only files within the assigned scope.
 - Run relevant tests, document changed files and verification steps, then open a pull request to main.
@@ -216,7 +243,7 @@ Dedicated `CONTRIBUTING.md`: **[CẦN BỔ SUNG]** (to be added). For now, read 
 No. They only need a browser and the server URL.
 
 **Why can't I hear the calls?**  
-Check the sound toggle, interact with the page if autoplay is blocked, and check the files in `so/`. Speed mode and mock mode do not play audio.
+Check the number-call toggle, interact with the page if autoplay is blocked, and check the files in `so/`. Speed mode and mock mode do not play spoken calls. Game sound effects have a separate toggle.
 
 **Do I need to choose tickets again if I lose my connection?**  
 If you resume a valid session within the 30-minute retention window, the server retains tickets, markers, and scores. Restarting the server loses sessions.
@@ -229,7 +256,7 @@ Real gameplay requires the Rust server and WebSocket. You can preview mock mode 
 
 ## License and contact
 
-- **Project license:** [CẦN BỔ SUNG] (to be added) — no root LICENSE file currently exists. A public repository does not automatically grant permission to reuse its source.
-- **Repository owner / GitHub contact:** [@duongdvh](https://github.com/duongdvh). Email or dedicated contact channel: [CẦN BỔ SUNG] (to be added).
+- **Project license:** [CẦN BỔ SUNG] — no root LICENSE currently; the license type needs confirmation before adding one.
+- **Repository owner / GitHub contact:** [@duongdvh](https://github.com/duongdvh). Report bugs and suggestions via [GitHub Issues](https://github.com/duongdvh/Loto-tet/issues). Email or dedicated contact channel: [CẦN BỔ SUNG] (to be added).
 - **Acknowledgements:** Agents A/B (see [notes/](notes/)), [TTSFree](https://ttsfree.com/vn), and the [traditional call reference](https://lotovui.com/blogs/cau-rao-loto-dan-gian-vui-nhon).
 - Bundled fonts carry their own OFL licenses: [Lobster](web/fonts/Lobster-OFL.txt), [Be Vietnam Pro](web/fonts/BeVietnamPro-OFL.txt).
