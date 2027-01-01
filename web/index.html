@@ -14,7 +14,11 @@
     <div class="app-shell app-header-inner"><a class="app-brand heading" href="./">Lô tô Tết</a><span id="connection-status" class="app-connection" role="status">Đang kết nối…</span></div>
   </header>
   <main id="app-main" class="app-shell app-main" aria-busy="true"></main>
-  <div id="app-notice" class="app-shell app-notice" role="status" aria-live="polite"></div>
+  <div class="app-shell app-notice">
+    <div id="app-room-reaction" class="notice app-room-signal" role="status" aria-live="polite"></div>
+    <div id="app-room-challenge" class="notice notice-error app-room-signal" role="alert"></div>
+    <div id="app-notice" role="status" aria-live="polite"></div>
+  </div>
   <footer class="app-shell app-footer">Chơi điểm vui · Không tiền thật</footer>
   <script type="module" src="js/app.js"></script>
 </body>

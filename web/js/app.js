@@ -2,6 +2,8 @@ import {createTransport} from "./transport.js";
 import {renderHome,renderRoom} from "./views.js";
 import {escapeHtml} from "./ticket-view.js";
 import {getErrorMessage} from "./errors.js";
+import {createDrawAudio, isSoundEnabled} from "./draw-audio.js";
+import {getRoomEventMessage} from "./room-events.js";
 
 const params = new URLSearchParams(location.search);
 const isMock = params.get("mock") === "1";
@@ -14,8 +16,10 @@ if(isMock)document.querySelector(".app-brand").href="./?mock=1";
 let socket = null, session = readSession(), snapshot = null, reconnectTimer = null;
 let noticeTimer = null, requestCounter = 0, reconnectDelayMs = 500;
 let offerSignature = "", selectionSignature = "", isAwaitingSnapshot = true;
-let audio = null;
-const ui = {isConnected:false,isMuted:false,markerStyle:readMarkerStyle(),draftTickets:[],claimTickets:[]};
+const drawAudio = createDrawAudio({isMock});
+const roomSignalTimers = new Map();
+const ROOM_SIGNAL_DURATION_MS = 6500;
+const ui = {isConnected:false,soundPreference:null,markerStyle:readMarkerStyle(),draftTickets:[],claimTickets:[]};
 
 function readSession() {
   try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch { return null; }
@@ -36,6 +40,21 @@ function showNotice(message,isError=false) {
   notice.innerHTML = `<div class="notice ${isError?"notice-error":""}">${escapeHtml(message)}</div>`;
   clearTimeout(noticeTimer);
   noticeTimer=setTimeout(()=>{notice.textContent="";},6500);
+}
+function clearRoomSignals() {
+  for (const kind of ["reaction","challenge"]) {
+    clearTimeout(roomSignalTimers.get(kind));
+    document.querySelector(`#app-room-${kind}`).textContent = "";
+  }
+  roomSignalTimers.clear();
+}
+function showRoomSignal(message) {
+  const signal=getRoomEventMessage(message,snapshot?.room);
+  if(!signal)return;
+  const target=document.querySelector(`#app-room-${signal.kind}`);
+  target.textContent=signal.text;
+  clearTimeout(roomSignalTimers.get(signal.kind));
+  roomSignalTimers.set(signal.kind,setTimeout(()=>{target.textContent="";roomSignalTimers.delete(signal.kind);},ROOM_SIGNAL_DURATION_MS));
 }
 function render() {
   main.setAttribute("aria-busy",String(!ui.isConnected&&!snapshot));
@@ -74,19 +93,12 @@ function updateSelections(next) {
   }
   offerSignature=offers;selectionSignature=selected;
 }
-function playDraw(previous,next) {
-  if(!previous||isAwaitingSnapshot||ui.isMuted||isMock||next.room.round_config.is_speed_enabled)return;
-  const before=previous.room.draws.at(-1),after=next.room.draws.at(-1);
-  if(!after||previous.room.round_id!==next.room.round_id||after.draw_index<=(before?.draw_index??0))return;
-  if(audio)audio.pause();
-  audio=new Audio(`/so/${after.number}.mp3`);
-  audio.play().catch(()=>{});
-}
 function acceptState(next) {
   if(!session||next.room.room_code!==session.room_code)return;
   if(!isAwaitingSnapshot&&snapshot&&next.room.revision<=snapshot.room.revision)return;
-  playDraw(snapshot,next);
   const me=next.room.participants.find(p=>p.participant_id===session.participant_id);
+  drawAudio.update(snapshot?.room,next.room,{role:me?.role,preference:ui.soundPreference,isAwaitingSnapshot});
+  if(snapshot?.room.round_id!==next.room.round_id || next.room.is_session_ended)clearRoomSignals();
   if(me&&me.role!=="host"){session.host_token=null;session.role=me.role;saveSession();}
   updateSelections(next);
   snapshot=next;isAwaitingSnapshot=false;render();
@@ -96,14 +108,15 @@ function acceptMessage(raw) {
   try{message=JSON.parse(raw);}catch{showNotice("Phản hồi không đọc được.",true);return;}
   switch(message.type) {
     case "session_ready":
-      session={room_code:message.room_code,participant_id:message.participant_id,role:message.role,session_token:message.session_token,host_token:message.host_token};saveSession();isAwaitingSnapshot=true;break;
+      if(session?.participant_id!==message.participant_id || session?.room_code!==message.room_code)ui.soundPreference=null;
+      session={room_code:message.room_code,participant_id:message.participant_id,role:message.role,session_token:message.session_token,host_token:message.host_token};saveSession();isAwaitingSnapshot=true;clearRoomSignals();drawAudio.stop();break;
     case "state":acceptState(message);break;
     case "host_granted":if(session){session.host_token=message.host_token;session.role="host";saveSession();}break;
     case "error":
       showNotice(`${getErrorMessage(message.code)} [${message.code}]${message.challenge?" "+message.challenge:""}`,true);
-      if(message.code==="INVALID_SESSION_TOKEN"||(message.code==="ROOM_NOT_FOUND"&&session&&isAwaitingSnapshot)){clearSavedSession();session=null;snapshot=null;saveSession();render();}break;
-    case "reaction":{const name=snapshot?.room.participants.find(p=>p.participant_id===message.participant_id)?.name??"Người chơi";const label={clap:"vỗ tay",laugh:"cười",wow:"ồ!",heart:"thả tim"}[message.reaction];showNotice(name+" "+label);break;}
-    case "claim_challenge":showNotice(message.challenge,true);break;
+      if(message.code==="INVALID_SESSION_TOKEN"||(message.code==="ROOM_NOT_FOUND"&&session&&isAwaitingSnapshot)){clearSavedSession();session=null;snapshot=null;saveSession();ui.soundPreference=null;clearRoomSignals();drawAudio.stop();render();}break;
+    case "reaction":
+    case "claim_challenge":showRoomSignal(message);break;
     case "ack":break;
   }
 }
@@ -113,15 +126,15 @@ async function connect() {
     const current=await createTransport(isMock);socket=current;
     current.addEventListener("open",()=>{if(socket!==current)return;ui.isConnected=true;reconnectDelayMs=500;isAwaitingSnapshot=true;if(session)send("resume_session",{room_code:session.room_code,session_token:session.session_token});render();});
     current.addEventListener("message",event=>{if(socket===current)acceptMessage(event.data);});
-    current.addEventListener("close",()=>{if(socket!==current)return;ui.isConnected=false;render();reconnectTimer=setTimeout(connect,reconnectDelayMs);reconnectDelayMs=Math.min(8000,reconnectDelayMs*2);});
+    current.addEventListener("close",()=>{if(socket!==current)return;ui.isConnected=false;drawAudio.stop();clearRoomSignals();render();reconnectTimer=setTimeout(connect,reconnectDelayMs);reconnectDelayMs=Math.min(8000,reconnectDelayMs*2);});
     current.addEventListener("error",()=>{if(socket===current)showNotice("Kết nối gián đoạn. Đang thử lại.",true);});
-  }catch{ui.isConnected=false;render();reconnectTimer=setTimeout(connect,reconnectDelayMs);reconnectDelayMs=Math.min(8000,reconnectDelayMs*2);}
+  }catch{ui.isConnected=false;drawAudio.stop();clearRoomSignals();render();reconnectTimer=setTimeout(connect,reconnectDelayMs);reconnectDelayMs=Math.min(8000,reconnectDelayMs*2);}
 }
 function handleForm(event) {
   const form=event.target;if(!form.dataset.form)return;event.preventDefault();
   const data=new FormData(form),name=String(data.get("name")??"").trim();
   switch(form.dataset.form){
-    case "create":send("create_room",{name});break;
+    case "create":drawAudio.unlock();send("create_room",{name});break;
     case "join":send("join_room",{name,room_code:String(data.get("room_code")).trim().toUpperCase(),role:data.get("role")});break;
     case "tickets":send("select_tickets",{ticket_ids:ui.draftTickets});break;
     case "config":sendHost("set_round_config",{round_config:{mode:data.get("mode"),normal_draw_interval_ms:Number(data.get("interval"))*1000,is_speed_enabled:data.has("speed"),is_golden_goat_enabled:data.has("golden")}});break;
@@ -146,7 +159,7 @@ async function shareRoom() {
   catch{showNotice(url.href);}
 }
 function leaveRoom() {
-  clearSavedSession();session=null;snapshot=null;saveSession();offerSignature="";selectionSignature="";ui.draftTickets=[];ui.claimTickets=[];
+  clearSavedSession();session=null;snapshot=null;saveSession();ui.soundPreference=null;clearRoomSignals();drawAudio.stop();offerSignature="";selectionSignature="";ui.draftTickets=[];ui.claimTickets=[];
   const previous=socket;socket=null;ui.isConnected=false;previous?.close();render();connect();
 }
 function handleAction(event) {
@@ -158,14 +171,19 @@ function handleAction(event) {
     case "share":shareRoom();break;
     case "leave":leaveRoom();break;
     case "waiting":send("set_waiting",{is_waiting:!me.is_waiting});break;
-    case "start":sendHost("start_round");break;
+    case "start":
+      if(isSoundEnabled(me?.role,ui.soundPreference)&&!room.round_config.is_speed_enabled)drawAudio.unlock();
+      sendHost("start_round");break;
     case "transfer":sendHost("transfer_host",{participant_id:button.dataset.player});break;
     case "reaction":send("send_reaction",{reaction:button.dataset.reaction});break;
     case "marker":{const number=Number(button.dataset.number),ticketId=button.dataset.ticket;const isMarked=snapshot.private.markers.some(m=>m.ticket_id===ticketId&&m.number===number);send("set_number_marker",{round_id:room.round_id,ticket_id:ticketId,number,is_marked:!isMarked});break;}
     case "claim":{if(!ui.claimTickets.length){showNotice("Chọn ít nhất một tờ muốn báo kinh.",true);break;}send("claim",{round_id:room.round_id,draw_index:room.draws.at(-1).draw_index,ticket_ids:ui.claimTickets});break;}
     case "new-round":sendHost("return_to_lobby");break;
     case "end":sendHost("end_session");break;
-    case "sound":ui.isMuted=!ui.isMuted;if(ui.isMuted)audio?.pause();render();break;
+    case "sound":
+      ui.soundPreference=!isSoundEnabled(me?.role,ui.soundPreference);
+      if(ui.soundPreference)drawAudio.unlock();else drawAudio.stop();
+      render();break;
   }
 }
 main.addEventListener("submit",handleForm);
