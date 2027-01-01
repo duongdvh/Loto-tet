@@ -8,16 +8,23 @@ export function createWakeLockController(navigatorObject = navigator, documentOb
     }
     if (wakeLock || isPending || typeof navigatorObject.wakeLock?.request !== "function") return;
     isPending = true;
+    let hasReleasedObsoleteLock = false;
     try {
       const lock = await navigatorObject.wakeLock.request("screen");
       if (!isActive || documentObject.visibilityState !== "visible") {
+        hasReleasedObsoleteLock = true;
         await lock.release();
         return;
       }
       wakeLock = lock;
       lock.addEventListener("release", () => { if (wakeLock === lock) wakeLock = null; }, {once:true});
     } catch { /* Unsupported, low battery, or blocked: keep playing. */ }
-    finally { isPending = false; }
+    finally {
+      isPending = false;
+      if (hasReleasedObsoleteLock && isActive && documentObject.visibilityState === "visible") {
+        await refresh();
+      }
+    }
   }
   function setActive(value) {
     isActive = value;

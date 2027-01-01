@@ -57,3 +57,25 @@ assert(shouldKeepScreenOn({phase:"playing"},true));assert(shouldKeepScreenOn({ph
 assert(!shouldKeepScreenOn({phase:"finished"},true)&&!shouldKeepScreenOn({phase:"playing"},false));
 let duration;vibrateClaim({vibrate:ms=>{duration=ms}});assert.equal(duration,60);vibrateClaim({});vibrateClaim({vibrate(){throw Error("unsupported")}});
 console.log("Room experience: safe QR, board 1–90, confirmed winner card, wake lock lifecycle and optional vibration passed");
+
+let resolveFirst, finishRelease, notifyRelease;
+const releaseStarted = new Promise(resolve => { notifyRelease = resolve; });
+let attempts = 0;
+const lockAfterReturn = { async release() {}, addEventListener() {} };
+const returnDuringRelease = createWakeLockController({
+  wakeLock: {
+    request() {
+      attempts++;
+      if (attempts > 1) return Promise.resolve(lockAfterReturn);
+      return new Promise(resolve => { resolveFirst = resolve; });
+    }
+  }
+}, visible);
+const original = returnDuringRelease.setActive(true);
+await returnDuringRelease.setActive(false);
+resolveFirst({ release: () => new Promise(resolve => { finishRelease = resolve; notifyRelease(); }) });
+await releaseStarted;
+await returnDuringRelease.setActive(true);
+finishRelease();
+await original;
+assert.equal(attempts, 2, "re-entering a live round during release must reacquire a lock");
