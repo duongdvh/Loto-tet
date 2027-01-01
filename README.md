@@ -36,6 +36,17 @@ Mở `http://127.0.0.1:3000/` trên điện thoại. Thiết bị cùng Wi-Fi c�
 
 Trong cả hai cách chạy trên, binary nằm tại `target/release/loto-server`. Đặt các tệp `1.mp3` đến `90.mp3` vào **`target/release/so/`**. Ví dụ, `GET /so/1.mp3` đọc `target/release/so/1.mp3`. Nếu di chuyển binary, đặt `so/` cạnh binary tại vị trí mới. Siêu tốc vẫn hiển thị số và không phát câu hô.
 
+Bộ giọng hô gồm 90 MP3 tạo trên TTSFree. HoaiMy hô số lẻ và NamMinh hô số chẵn. Để cài bộ giọng cùng bản release:
+
+```sh
+pkg install unzip
+cd ~/Loto-tet
+mkdir -p target/release/so
+unzip -o crates/server/assets/loto-tet-giong-ho-1-90.zip -d target/release/so
+```
+
+Câu rao ngắn được viết mới dựa trên các hình ảnh dân gian. [Nguồn tham khảo](https://lotovui.com/blogs/cau-rao-loto-dan-gian-vui-nhon) · [TTSFree](https://ttsfree.com/vn)
+
 ## Kiểm tra
 
 ```sh
