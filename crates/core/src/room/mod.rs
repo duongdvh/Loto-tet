@@ -359,7 +359,7 @@ impl Room {
         self.require_phase(Phase::Finished)?;
         self.round = None;
         for member in &mut self.members {
-            if member.tickets.is_some() {
+            if member.participant.role != Role::Viewer && member.has_reserved_slot(now_ms) {
                 self.ticket_generation = self.ticket_generation.saturating_add(1);
                 member.tickets = Some(TicketSelection::generate(
                     &self.ticket_generation.to_string(),

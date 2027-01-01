@@ -97,7 +97,8 @@ impl Room {
         if self.get_member_index(participant_id).is_ok() {
             return Err(GameError::AlreadyInRoom);
         }
-        let tickets = (role != Role::Viewer).then(|| {
+        let phase = self.get_phase();
+        let tickets = (role != Role::Viewer && phase == Phase::Lobby).then(|| {
             self.ticket_generation = self.ticket_generation.saturating_add(1);
             TicketSelection::generate(&self.ticket_generation.to_string(), self.ticket_rng.next())
         });
@@ -107,7 +108,7 @@ impl Room {
                 name: name.to_owned(),
                 role,
                 is_connected: true,
-                is_waiting: role == Role::Player && self.get_phase() != Phase::Lobby,
+                is_waiting: role == Role::Player && phase != Phase::Lobby,
                 score_points: 0,
                 wins: 0,
                 full_ticket_wins: 0,
@@ -317,7 +318,7 @@ impl Room {
 }
 
 impl Member {
-    fn has_reserved_slot(&self, now_ms: u64) -> bool {
+    pub(super) fn has_reserved_slot(&self, now_ms: u64) -> bool {
         self.disconnected_at_ms.is_none_or(|disconnected_at_ms| {
             now_ms.saturating_sub(disconnected_at_ms) < SESSION_RETENTION_MS
         })

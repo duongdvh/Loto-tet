@@ -167,3 +167,39 @@ fn full_ticket_scores_once_and_awards_session_titles() {
         .join("watch", "Xem", Role::Viewer, now_ms + 5_002)
         .is_ok());
 }
+
+#[test]
+fn late_player_waits_without_offers_until_lobby_and_viewer_never_gets_private_state() {
+    let mut room = make_room();
+    start_room(&mut room, RoundConfig::default());
+    room.join("late", "Đến muộn", Role::Player, 0).unwrap();
+    room.join("screen", "Màn hình chung", Role::Viewer, 0)
+        .unwrap();
+    assert!(room
+        .get_private_state("late")
+        .unwrap()
+        .ticket_selection
+        .is_none());
+    assert!(room.get_private_state("screen").is_none());
+    assert_eq!(
+        room.claim("late", "r", 1, &["foreign".into()], 7_000),
+        Err(GameError::NotActivePlayer)
+    );
+    for index in 2..=91 {
+        room.advance(index * 7_000);
+    }
+    room.return_to_lobby("host", 637_000).unwrap();
+    let late = room
+        .get_participants()
+        .find(|member| member.participant_id == "late")
+        .unwrap();
+    assert!(late.is_waiting);
+    let selection = room
+        .get_private_state("late")
+        .unwrap()
+        .ticket_selection
+        .unwrap();
+    assert_eq!(selection.offers().len(), 6);
+    assert!(selection.selected_ticket_ids().is_empty());
+    assert!(room.get_private_state("screen").is_none());
+}
