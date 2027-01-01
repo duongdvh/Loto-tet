@@ -4,6 +4,7 @@ import {escapeHtml} from "./ticket-view.js";
 import {getErrorMessage} from "./errors.js";
 import {createDrawAudio, isSoundEnabled} from "./draw-audio.js";
 import {getRoomEventMessage} from "./room-events.js";
+import {showStateEffects} from "./state-effects.js";
 
 const params = new URLSearchParams(location.search);
 const isMock = params.get("mock") === "1";
@@ -101,7 +102,9 @@ function acceptState(next) {
   if(snapshot?.room.round_id!==next.room.round_id || next.room.is_session_ended)clearRoomSignals();
   if(me&&me.role!=="host"){session.host_token=null;session.role=me.role;saveSession();}
   updateSelections(next);
+  const previous=snapshot, isRestoring=isAwaitingSnapshot;
   snapshot=next;isAwaitingSnapshot=false;render();
+  showStateEffects(main,previous,next,isRestoring);
 }
 function acceptMessage(raw) {
   let message;
