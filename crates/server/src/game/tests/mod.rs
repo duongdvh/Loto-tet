@@ -260,3 +260,34 @@ async fn rate_limited_reply_keeps_readable_request_id_for_invalid_command() {
     server.advance_to(1_000);
     assert_eq!(socket.request(invalid)["code"], "INVALID_MESSAGE");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn websocket_upgrade_allows_same_host_and_rejects_cross_origin() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpStream;
+
+    let server = Server::start().await;
+    let address = server.address;
+    for (origin, status) in [
+        (format!("http://{address}"), "101"),
+        (format!("https://{address}"), "101"),
+        ("https://other.example".to_owned(), "403"),
+        ("null".to_owned(), "403"),
+    ] {
+        let mut socket = TcpStream::connect(address).unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        write!(
+            socket,
+            "GET /ws HTTP/1.1\r\nHost: {address}\r\nOrigin: {origin}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n"
+        )
+        .unwrap();
+        let mut line = String::new();
+        BufReader::new(socket).read_line(&mut line).unwrap();
+        assert!(
+            line.starts_with(&format!("HTTP/1.1 {status} ")),
+            "{origin}: {line}"
+        );
+    }
+}
