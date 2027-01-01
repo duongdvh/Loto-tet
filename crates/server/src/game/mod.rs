@@ -17,6 +17,7 @@ use self::{actor::Actor, connection::Peer, mailbox::Mailbox, protocol::Error};
 pub(crate) use connection::upgrade;
 
 const SESSION_RETENTION_MS: u64 = 1_800_000;
+const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(15);
 
 #[derive(Clone)]
 pub(crate) struct Game {
@@ -27,6 +28,7 @@ struct Inner {
     rooms: Mutex<BTreeMap<String, Mailbox>>,
     random: Mutex<std::fs::File>,
     clock: Clock,
+    heartbeat_interval: Duration,
     #[cfg(test)]
     seed: std::sync::atomic::AtomicU64,
 }
@@ -89,6 +91,7 @@ impl Game {
                 rooms: Mutex::default(),
                 random: Mutex::new(std::fs::File::open("/dev/urandom")?),
                 clock: Clock::new()?,
+                heartbeat_interval: HEARTBEAT_INTERVAL,
                 #[cfg(test)]
                 seed: std::sync::atomic::AtomicU64::new(123),
             }),

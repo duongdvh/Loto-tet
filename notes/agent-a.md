@@ -7,3 +7,13 @@
 - `notes/agent-a.md` ghi phạm vi và cách kiểm tra.
 
 Kiểm tra cú pháp bằng `bash -n run.sh`. Khi chạy, đợi URL tunnel, mở trang và kiểm tra `/health` cùng `/so/1.mp3` nếu đã có tệp. Bấm Ctrl+C để kiểm tra cổng 3000 đã được giải phóng và tiến trình tunnel đã dừng.
+
+## Rà mốc thời gian và quyền WebSocket
+
+- Bổ sung Ping/Pong cho kết nối TCP không báo đóng khi mất mạng. Server gửi Ping mỗi 15 giây và đóng kết nối nếu không nhận Pong khớp trong 15 giây tiếp theo. Mốc chuyển Host và hết hạn phiên tính từ lúc server phát hiện ngắt kết nối.
+- Thêm kiểm thử WebSocket qua TCP thật cho mốc 30 phút và 60 giây, dọn phòng hết phiên, giới hạn 50 suất Host/Player và 3 Viewer, đủ 90 số và khoảng chờ cuối, phạm vi token giữa phòng và socket. Test heartbeat giữ TCP mở nhưng ngừng gửi Pong hợp lệ.
+- Kiểm tra hồi quy thứ tự lệnh và timer, giới hạn báo kinh, bộ đếm của ván mới và dữ liệu riêng theo phiên. Các mốc dài được chạy bằng đồng hồ phòng điều khiển trong test.
+
+Chạy `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings` và `cargo test --locked --workspace`. Lần này kiểm thử trên Linux. Chưa thử router di động/Cloudflare bằng thiết bị thật, chưa chờ các mốc dài theo thời gian thực và chưa chạy Windows.
+
+Luồng `node web/tests/real-integration.mjs http://127.0.0.1:3000 --pause-only` cũng đạt trên binary Rust thường, với lịch quay tạm dừng khi Host đóng socket, nối lại, đổi token, từ chối token cũ và chuyển quyền thủ công.
