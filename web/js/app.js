@@ -20,6 +20,7 @@ if(isMock)document.querySelector(".app-brand").href="./?mock=1";
 let socket = null, session = readSession(), snapshot = null, reconnectTimer = null;
 let noticeTimer = null, requestCounter = 0, reconnectDelayMs = 500;
 let offerSignature = "", selectionSignature = "", isAwaitingSnapshot = true;
+let pendingResumeId = null;
 const drawAudio = createDrawAudio({isMock});
 const roomSignalTimers = new Map();
 const ROOM_SIGNAL_DURATION_MS = 6500;
@@ -83,7 +84,8 @@ function toggleTextSize() {
 }
 function render() {
   main.setAttribute("aria-busy",String(!ui.isConnected&&!snapshot));
-  connection.textContent = ui.isConnected ? (isMock?"Thử nghiệm · Đã kết nối":"Đã kết nối") : "Đang kết nối lại…";
+  connection.textContent = ui.isConnected ? (isMock?"Thử nghiệm · Đã kết nối":"Đã kết nối") :
+    pendingResumeId ? "Đang khôi phục phòng…" : "Đang kết nối lại…";
   const active = document.activeElement;
   const focusData = active?.dataset?.action ? {action:active.dataset.action,ticket:active.dataset.ticket,number:active.dataset.number} : null;
   main.innerHTML = session&&snapshot ? renderRoom(snapshot,session,ui) : renderHome({isConnected:ui.isConnected,roomCode:params.get("room")??"",isMock,savedRoom:readSavedSession()?.room_code??""});
@@ -101,9 +103,26 @@ function updateCountdown() {
   const deadline=room.claim_window?.closes_at_ms??room.next_draw_at_ms;
   label.textContent=deadline===null?"":`${room.claim_window?"Còn xét kinh":"Số tiếp theo"}: ${Math.max(0,Math.ceil((deadline-Date.now())/1000))} giây`;
 }
+function sendFrame(type,fields) {
+  if(socket?.readyState!==1)return null;
+  const requestId=String(++requestCounter);
+  try {
+    socket.send(JSON.stringify({type,request_id:requestId,...fields}));
+    return requestId;
+  } catch { return null; }
+}
 function send(type,fields={}) {
-  if(!ui.isConnected||!socket){showNotice("Chưa kết nối. Hãy đợi vào lại.",true);return false;}
-  socket.send(JSON.stringify({type,request_id:String(++requestCounter),...fields}));
+  if(ui.isConnected&&sendFrame(type,fields))return true;
+  showNotice("Chưa kết nối. Hãy đợi vào lại.",true);
+  return false;
+}
+function resumeSession(saved) {
+  if(pendingResumeId)return false;
+  pendingResumeId=sendFrame("resume_session",{room_code:saved.room_code,session_token:saved.session_token});
+  if(!pendingResumeId)return false;
+  isAwaitingSnapshot=true;
+  ui.isConnected=false;
+  render();
   return true;
 }
 function sendHost(type,fields={}) {
@@ -129,7 +148,7 @@ function acceptState(next) {
   if(me&&me.role!=="host"){session.host_token=null;session.role=me.role;saveSession();}
   updateSelections(next);
   const previous=snapshot, isRestoring=isAwaitingSnapshot;
-  snapshot=next;isAwaitingSnapshot=false;render();
+  snapshot=next;isAwaitingSnapshot=false;pendingResumeId=null;ui.isConnected=true;render();
   showStateEffects(main,previous,next,isRestoring);
 }
 function acceptMessage(raw) {
@@ -138,12 +157,21 @@ function acceptMessage(raw) {
   switch(message.type) {
     case "session_ready":
       if(session?.participant_id!==message.participant_id || session?.room_code!==message.room_code){ui.soundPreference=null;ui.isInviteOpen=false;}
+      if(pendingResumeId&&message.request_id!==pendingResumeId)break;
       session={room_code:message.room_code,participant_id:message.participant_id,role:message.role,session_token:message.session_token,host_token:message.host_token};saveSession();isAwaitingSnapshot=true;clearRoomSignals();drawAudio.stop();break;
     case "state":acceptState(message);break;
     case "host_granted":if(session){session.host_token=message.host_token;session.role="host";saveSession();}break;
     case "error":
       showNotice(`${getErrorMessage(message.code)} [${message.code}]${message.challenge?" "+message.challenge:""}`,true);
-      if(message.code==="INVALID_SESSION_TOKEN"||(message.code==="ROOM_NOT_FOUND"&&session&&isAwaitingSnapshot)){clearSavedSession();session=null;snapshot=null;saveSession();ui.soundPreference=null;ui.isInviteOpen=false;clearRoomSignals();drawAudio.stop();render();}break;
+      if(pendingResumeId&&message.request_id===pendingResumeId){
+        const isInvalid=message.code==="INVALID_SESSION_TOKEN"||message.code==="ROOM_NOT_FOUND"||
+          message.code==="SESSION_ENDED";
+        if(!isInvalid){socket.close();break;}
+        pendingResumeId=null;clearSavedSession();session=null;snapshot=null;saveSession();
+        ui.soundPreference=null;ui.isInviteOpen=false;clearRoomSignals();drawAudio.stop();
+        ui.isConnected=socket.readyState===1;render();
+      }
+      break;
     case "reaction":
     case "claim_challenge":showRoomSignal(message);break;
     case "ack":break;
@@ -153,11 +181,11 @@ async function connect() {
   clearTimeout(reconnectTimer);
   try{
     const current=await createTransport(isMock);socket=current;
-    current.addEventListener("open",()=>{if(socket!==current)return;ui.isConnected=true;reconnectDelayMs=500;isAwaitingSnapshot=true;if(session)send("resume_session",{room_code:session.room_code,session_token:session.session_token});render();});
+    current.addEventListener("open",()=>{if(socket!==current)return;reconnectDelayMs=500;isAwaitingSnapshot=true;if(session&&resumeSession(session))return;ui.isConnected=true;render();});
     current.addEventListener("message",event=>{if(socket===current)acceptMessage(event.data);});
-    current.addEventListener("close",()=>{if(socket!==current)return;ui.isConnected=false;drawAudio.stop();clearRoomSignals();render();reconnectTimer=setTimeout(connect,reconnectDelayMs);reconnectDelayMs=Math.min(8000,reconnectDelayMs*2);});
+    current.addEventListener("close",()=>{if(socket!==current)return;ui.isConnected=false;pendingResumeId=null;drawAudio.stop();clearRoomSignals();render();reconnectTimer=setTimeout(connect,reconnectDelayMs);reconnectDelayMs=Math.min(8000,reconnectDelayMs*2);});
     current.addEventListener("error",()=>{if(socket===current)showNotice("Kết nối gián đoạn. Đang thử lại.",true);});
-  }catch{ui.isConnected=false;drawAudio.stop();clearRoomSignals();render();reconnectTimer=setTimeout(connect,reconnectDelayMs);reconnectDelayMs=Math.min(8000,reconnectDelayMs*2);}
+  }catch{ui.isConnected=false;pendingResumeId=null;drawAudio.stop();clearRoomSignals();render();reconnectTimer=setTimeout(connect,reconnectDelayMs);reconnectDelayMs=Math.min(8000,reconnectDelayMs*2);}
 }
 function handleForm(event) {
   const form=event.target;if(!form.dataset.form)return;event.preventDefault();
@@ -189,11 +217,11 @@ async function shareRoom() {
 }
 function leaveRoom() {
   clearSavedSession();session=null;snapshot=null;saveSession();ui.soundPreference=null;ui.isInviteOpen=false;clearRoomSignals();drawAudio.stop();offerSignature="";selectionSignature="";ui.draftTickets=[];ui.claimTickets=[];
-  const previous=socket;socket=null;ui.isConnected=false;previous?.close();render();connect();
+  const previous=socket;socket=null;pendingResumeId=null;ui.isConnected=false;previous?.close();render();connect();
 }
 function handleAction(event) {
   const button=event.target.closest("[data-action]");if(!button||button.disabled)return;
-  if(button.dataset.action==="resume"){const saved=readSavedSession();if(saved){session=saved;isAwaitingSnapshot=true;send("resume_session",{room_code:saved.room_code,session_token:saved.session_token});}return;}
+  if(button.dataset.action==="resume"){const saved=readSavedSession();if(saved&&!pendingResumeId){session=saved;if(!resumeSession(saved))session=null;}return;}
   if(!snapshot||!session)return;
   const room=snapshot.room,me=room.participants.find(p=>p.participant_id===session.participant_id);
   switch(button.dataset.action){
