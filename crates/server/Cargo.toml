@@ -1,0 +1,12 @@
+[package]
+name = "loto-server"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+axum.workspace = true
+mime_guess.workspace = true
+rust-embed.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
