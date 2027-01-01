@@ -1,6 +1,6 @@
 # Loto-tet
 
-Web lô tô Tết nhiều người chơi. [Hợp đồng giao tiếp](CONTRACT.md) mô tả giao thức dự kiến, luật chơi và quyền của từng vai.
+Web lô tô Tết nhiều người chơi. [Hợp đồng giao tiếp](CONTRACT.md) mô tả giao thức WebSocket, luật chơi và quyền của từng vai.
 
 - `crates/core/` chứa luật chơi thuần và không thực hiện I/O.
 - `crates/server/` chứa máy chủ Axum. Nội dung `web/` được nhúng vào binary khi build.
@@ -8,21 +8,38 @@ Web lô tô Tết nhiều người chơi. [Hợp đồng giao tiếp](CONTRACT.m
 
 ## Chạy trên Termux
 
-Đặt bản sao repo trong thư mục nội bộ của Termux. Từ thư mục gốc của repo, chạy:
+Cài các gói, clone dự án trong thư mục nội bộ của Termux và bật wake lock trước khi chạy.
 
 ```sh
-pkg install rust clang git
-cargo build --locked -p loto-server
-./target/debug/loto-server
+pkg install rust git cloudflared
+cd ~
+git clone https://github.com/duongdvh/Loto-tet.git
+cd Loto-tet
+termux-wake-lock
+./run.sh
 ```
 
-Mở `http://localhost:3000/` trên điện thoại chạy server. Thiết bị cùng mạng truy cập qua IP LAN của điện thoại, cổng 3000. `/health` trả HTTP 204. Khung hiện tại phục vụ trang giữ chỗ. `/ws` trả HTTP 501 trong bước này.
+Script build bản release với một tác vụ biên dịch, khởi động server ở cổng `3000` và mở Cloudflare Quick Tunnel. Chia sẻ URL `*.trycloudflare.com` do `cloudflared` in ra. URL dùng cho phiên chạy hiện tại. Bấm **Ctrl+C** để dừng cả server lẫn tunnel, sau đó chạy `termux-wake-unlock` để nhả wake lock. [Tài liệu Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 
-Để thử giọng hô, đặt `1.mp3` đến `90.mp3` trong thư mục `so/` cạnh binary. Với lệnh build trên, đó là `target/debug/so/`. Ví dụ, `GET /so/1.mp3` phục vụ `target/debug/so/1.mp3`.
+### Chạy nội bộ
 
-## Kiểm tra Rust
+Từ thư mục gốc của repo, dùng các lệnh sau để build và chạy server trực tiếp.
 
 ```sh
+cargo build --locked --release -j 1 -p loto-server --target-dir target
+./target/release/loto-server
+```
+
+Mở `http://127.0.0.1:3000/` trên điện thoại. Thiết bị cùng Wi-Fi có thể truy cập qua địa chỉ IP LAN của điện thoại ở cổng `3000`. `/health` trả HTTP 204 và giao diện kết nối WebSocket tại `/ws`.
+
+### Đặt tệp giọng hô
+
+Trong cả hai cách chạy trên, binary nằm tại `target/release/loto-server`. Đặt các tệp `1.mp3` đến `90.mp3` vào **`target/release/so/`**. Ví dụ, `GET /so/1.mp3` đọc `target/release/so/1.mp3`. Nếu di chuyển binary, đặt `so/` cạnh binary tại vị trí mới. Siêu tốc vẫn hiển thị số và không phát câu hô.
+
+## Kiểm tra
+
+```sh
+bash -n run.sh
 cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
