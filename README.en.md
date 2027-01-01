@@ -203,7 +203,7 @@ Add `--mode=double_kinh`, `--mode=full_ticket`, `--golden`, or `--pause-only` as
 
 ## Contributing
 
-Dedicated `CONTRIBUTING.md`: **[CẦN BỔ SUNG]** (to be added). For now, read [RULES.md](RULES.md), [CONTRACT.md](CONTRACT.md), and agent notes before making changes.
+Read [CONTRIBUTING.md](CONTRIBUTING.md#english) for reporting bugs, opening pull requests, and testing. Follow [RULES.md](RULES.md), [CONTRACT.md](CONTRACT.md), and agent notes.
 
 - Start from the latest main, create a separate branch, and modify only files within the assigned scope.
 - Run relevant tests, document changed files and verification steps, then open a pull request to main.
@@ -230,6 +230,6 @@ Real gameplay requires the Rust server and WebSocket. You can preview mock mode 
 ## License and contact
 
 - **Project license:** [CẦN BỔ SUNG] (to be added) — no root LICENSE file currently exists. A public repository does not automatically grant permission to reuse its source.
-- **Repository owner / GitHub contact:** [@duongdvh](https://github.com/duongdvh). Email or dedicated contact channel: [CẦN BỔ SUNG] (to be added).
+- **Repository owner / GitHub contact:** [@duongdvh](https://github.com/duongdvh). Report bugs and suggestions via [GitHub Issues](https://github.com/duongdvh/Loto-tet/issues). Email or dedicated contact channel: [CẦN BỔ SUNG] (to be added).
 - **Acknowledgements:** Agents A/B (see [notes/](notes/)), [TTSFree](https://ttsfree.com/vn), and the [traditional call reference](https://lotovui.com/blogs/cau-rao-loto-dan-gian-vui-nhon).
 - Bundled fonts carry their own OFL licenses: [Lobster](web/fonts/Lobster-OFL.txt), [Be Vietnam Pro](web/fonts/BeVietnamPro-OFL.txt).

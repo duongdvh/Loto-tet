@@ -203,7 +203,7 @@ Có thể thêm `--mode=double_kinh`, `--mode=full_ticket`, `--golden` hoặc `-
 
 ## Đóng góp
 
-Hướng dẫn đóng góp riêng `CONTRIBUTING.md`: **[CẦN BỔ SUNG]**. Hiện tại, đọc [RULES.md](RULES.md), [CONTRACT.md](CONTRACT.md) và ghi chú của agent trước khi sửa.
+Đọc [CONTRIBUTING.md](CONTRIBUTING.md#tiếng-việt) để biết cách báo lỗi, mở PR và kiểm thử. Tuân thủ [RULES.md](RULES.md), [CONTRACT.md](CONTRACT.md) và ghi chú của agent.
 
 - Bắt đầu từ main mới nhất, tạo nhánh riêng, chỉ sửa file thuộc phạm vi được giao.
 - Chạy kiểm thử tương ứng, ghi rõ file thay đổi và cách kiểm tra rồi mở Pull Request vào main.
@@ -230,6 +230,6 @@ Chơi thật cần server Rust và WebSocket. Có thể xem mock qua HTTP với 
 ## Giấy phép và liên hệ
 
 - **Giấy phép dự án:** [CẦN BỔ SUNG] — chưa có file LICENSE ở thư mục gốc. Không mặc định mã nguồn được cấp phép tái sử dụng chỉ vì repo công khai.
-- **Chủ repo / liên hệ GitHub:** [@duongdvh](https://github.com/duongdvh). Email hoặc kênh liên hệ riêng: [CẦN BỔ SUNG].
+- **Chủ repo / liên hệ GitHub:** [@duongdvh](https://github.com/duongdvh). Báo lỗi và đề xuất qua [GitHub Issues](https://github.com/duongdvh/Loto-tet/issues). Email hoặc kênh liên hệ riêng: [CẦN BỔ SUNG].
 - **Cảm ơn:** Agent A/B (xem [notes/](notes/)), [TTSFree](https://ttsfree.com/vn) và [nguồn tham khảo câu rao](https://lotovui.com/blogs/cau-rao-loto-dan-gian-vui-nhon).
 - Font đi kèm giấy phép OFL riêng: [Lobster](web/fonts/Lobster-OFL.txt), [Be Vietnam Pro](web/fonts/BeVietnamPro-OFL.txt).
