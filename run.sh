@@ -72,6 +72,19 @@ wait_for_server() {
     return 1
 }
 
+install_voice_pack() {
+    local archive="$project_dir/crates/server/assets/loto-tet-giong-ho-1-90.zip"
+    local audio_dir="$target_dir/release/so"
+
+    if ! command -v unzip >/dev/null; then
+        printf 'Thiếu unzip. Chạy pkg install unzip để cài giọng hô. Game vẫn khởi động.\n' >&2
+    elif [[ ! -f "$archive" ]]; then
+        printf 'Không tìm thấy bộ giọng hô. Game vẫn khởi động.\n' >&2
+    elif ! unzip -n -q "$archive" -d "$audio_dir"; then
+        printf 'Không giải nén được bộ giọng hô. Game vẫn khởi động.\n' >&2
+    fi
+}
+
 trap cleanup EXIT
 trap 'interrupted=130' INT
 trap 'interrupted=143' TERM
@@ -87,6 +100,8 @@ done
 cargo build --locked --release -j 1 -p loto-server --target-dir "$target_dir"
 check_interrupted
 mkdir -p -- "$target_dir/release/so"
+install_voice_pack
+check_interrupted
 
 if ( : </dev/tcp/127.0.0.1/3000 ) 2>/dev/null; then
     printf 'Cổng 3000 đang được sử dụng.\n' >&2

@@ -201,10 +201,10 @@ impl Connection {
 
     async fn handle_text(&mut self, text: &str) {
         let parsed = read_request(text);
-        let id = parsed
-            .as_ref()
-            .ok()
-            .map(|request| request.request_id.as_str());
+        let id = match &parsed {
+            Ok(request) => Some(request.request_id.as_str()),
+            Err(reply) => reply.get("request_id").and_then(Value::as_str),
+        };
         if !self.allow_message(id) {
             return;
         }
