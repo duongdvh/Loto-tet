@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
 
+mod game;
+
 use std::{io, path::PathBuf};
 
 use axum::{
@@ -24,15 +26,23 @@ async fn main() -> io::Result<()> {
         .ok_or_else(|| io::Error::other("Không xác định được thư mục chứa máy chủ"))?
         .join("so");
 
-    let app = Router::new()
-        .route("/health", get(|| async { StatusCode::NO_CONTENT }))
-        .route("/so/{filename}", get(serve_number_audio))
-        .route("/ws", get(|| async { StatusCode::NOT_IMPLEMENTED }))
-        .fallback(get(serve_web_asset))
-        .with_state(audio_dir);
-
+    let game = game::Game::new()?;
+    let app = build_router(audio_dir, game);
     let listener = TcpListener::bind("0.0.0.0:3000").await?;
     axum::serve(listener, app).await
+}
+
+fn build_router(audio_dir: PathBuf, game: game::Game) -> Router {
+    Router::new()
+        .route("/health", get(|| async { StatusCode::NO_CONTENT }))
+        .route("/so/{filename}", get(serve_number_audio))
+        .merge(
+            Router::new()
+                .route("/ws", get(game::upgrade))
+                .with_state(game),
+        )
+        .fallback(get(serve_web_asset))
+        .with_state(audio_dir)
 }
 
 async fn serve_web_asset(uri: Uri) -> Response {
