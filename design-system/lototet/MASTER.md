@@ -41,13 +41,13 @@
 - Bo nhẹ 6 / 12 / 16 px; tờ dò có mép răng cưa và vân giấy in, không bo tròn. Bóng giấy thấp, bảng hiệu có chiều sâu.
 - Nút và trường nhập tối thiểu 44 px. Focus rõ ràng bằng viền xanh, nền đỏ dùng focus vàng.
 - Đèn bảng hiệu tĩnh, không nhấp nháy. Chuyển tiếp nút 150 ms; chuyển cảnh tương lai 250 ms, không quá ba lần chớp/giây, tôn trọng `prefers-reduced-motion`.
-- Mobile-first: mẫu khung 375 px đặt con cờ và tờ dò theo cột, lưới giữ đủ chín cột; grid minmax(0,1fr), vùng chứa min-width:0 và tiêu đề co dòng để tránh tràn phải ở 320 px. Không tắt zoom. Kiểm tra thực tế trên trình duyệt trước khi chốt.
+- Lề trái/phải dùng chung token `--space-page-gutter` (tối thiểu 12 px); không che tràn ngang toàn trang. Mobile-first: mẫu khung 375 px đặt con cờ và tờ dò theo cột, lưới giữ đủ chín cột; grid minmax(0,1fr), vùng chứa min-width:0 và tiêu đề co dòng để tránh tràn phải ở 320 px. Không tắt zoom. Kiểm tra thực tế trên trình duyệt trước khi chốt.
 
 ## 5. Các thành phần giao diện
 
 | Thành phần | Quy tắc |
 | --- | --- |
-| Bảng hiệu | Màn nhung đỏ có nếp, viền bóng đèn tròn tĩnh, tua rua vàng từng chùm, đèn lồng hai bên |
+| Bảng hiệu | Màn nhung đỏ có nếp, viền bóng đèn tròn tĩnh, bốn góc mỗi góc một bóng riêng và dãy cạnh dừng trước góc; tua rua vàng từng chùm, đèn lồng hai bên |
 | Nút chính | Đỏ sân khấu, chữ giấy; nút báo kinh dùng vàng, chữ nâu |
 | Nút phụ | Viền đỏ đậm, nền sáng; nút bị khóa ghi “Chưa thể bấm” |
 | Vai trò | Chủ phòng (host), Người chơi (player), Khán giả (viewer), Chờ ván sau (waiting) |
@@ -80,7 +80,7 @@
 
 ## 8. Áp dụng bước 5B
 
-- Trang chủ dùng bảng hiệu, linh vật, biểu mẫu tạo/vào phòng. Lobby dùng danh sách vai trò, cấu hình mode và 6 tờ giấy màu, chọn 1–3 tờ.
+- Trang chủ dùng bảng hiệu, linh vật, hai đèn lồng, tua rua vàng và biểu mẫu tạo/vào phòng. Lobby dùng danh sách vai trò, cấu hình mode và 6 tờ giấy màu, chọn 1–3 tờ.
 - Màn chơi ưu tiên con cờ gỗ đỏ và lồng cầu, lịch sử số, tờ đã chọn, nút KINH và điểm/hũ. Viewer không có tờ riêng, quyền báo kinh hay biểu cảm.
 - Vật dằn số cho phép chọn hạt bắp hoặc con cờ gỗ trên máy; hình thức chỉ là tùy chọn hiển thị, không làm thay đổi NumberMarker hoặc luật chấm.
 - Nút Chờ! ở Lobby sử dụng `set_waiting`. Nút Chờ! trong ván chỉ là mẫu bị khóa có giải thích do CONTRACT chưa có message tương ứng; không tự tạo message.

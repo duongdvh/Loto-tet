@@ -2,6 +2,15 @@ import {escapeHtml as h, renderTicketChoices, renderPlayingTickets} from "./tick
 const MODE_LABELS = {traditional:"Truyền thống",double_kinh:"Kinh đôi",full_ticket:"Full tờ"};
 const ROLE_LABELS = {host:"Chủ xị",player:"Người chơi",viewer:"Khán giả"};
 const PHASE_LABELS = {lobby:"Phòng chờ",playing:"Đang chơi",claiming:"Xét kinh",finished:"Kết quả"};
+const SIGN_LIGHTS = '<span class="sign-lights" aria-hidden="true"><span class="sign-lights-edge sign-lights-top"></span><span class="sign-lights-edge sign-lights-bottom"></span><span class="sign-lights-edge sign-lights-left"></span><span class="sign-lights-edge sign-lights-right"></span></span>';
+const STAGE_DECORATION = `<div class="stage-lantern stage-lantern-left" aria-hidden="true"><div class="stage-lantern-body"></div></div>
+      <div class="stage-lantern stage-lantern-right" aria-hidden="true"><div class="stage-lantern-body"></div></div>
+      <svg class="stage-fringe" aria-hidden="true">
+        <defs><pattern id="stage-tassel-pattern" width="16" height="26" patternUnits="userSpaceOnUse">
+          <path d="M0 2h16" stroke="#FFC72C" stroke-width="4"/><path d="M8 3v5" stroke="#FFC72C" stroke-width="2"/>
+          <circle cx="8" cy="9" r="3" fill="#FFC72C"/><path d="M8 11 3 23M8 11 6 25M8 11v15M8 11l2 14M8 11l5 12" stroke="#FFC72C" stroke-width="1.7" stroke-linecap="round"/>
+        </pattern></defs><rect width="100%" height="26" fill="url(#stage-tassel-pattern)"/>
+      </svg>`;
 const FLAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 21V3m0 1h13l-3 5 3 5H5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 const CAGE = `<svg class="draw-cage" viewBox="0 0 200 180" role="img" aria-label="Lồng cầu quay">
       <g fill="none" stroke="#ffc72c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -21,7 +30,7 @@ function renderMarkerStyle(markerStyle) {
   return `<label class="field"><span>Vật dằn số (chỉ hiển thị trên máy này)</span><select data-marker-style><option value="corn" ${markerStyle==="corn"?"selected":""}>Hạt bắp</option><option value="wood" ${markerStyle==="wood"?"selected":""}>Con cờ gỗ</option></select></label>`;
 }
 export function renderHome({isConnected,roomCode="",isMock=false,savedRoom=""}) {
-  return `<section class="app-hero"><div class="sign"><p>Đêm gánh lô tô hội chợ ngày Tết</p><h1 class="heading">Lô tô Tết</h1><p>Tạo phòng, rủ bạn bè, chờ kinh!</p></div><img src="assets/goat.webp" alt="Linh vật dê bên hoa mai" width="1200" height="800"></section>
+  return `<section class="app-hero">${STAGE_DECORATION}<div class="sign">${SIGN_LIGHTS}<p>Đêm gánh lô tô hội chợ ngày Tết</p><h1 class="heading">Lô tô Tết</h1><p>Tạo phòng, rủ bạn bè, chờ kinh!</p></div><img src="assets/goat.webp" alt="Linh vật dê bên hoa mai" width="1200" height="800"></section>
     ${isMock?'<p class="notice notice-wait"><strong>Chế độ thử nghiệm.</strong> Các tab cùng trình duyệt có thể chơi chung dữ liệu mô phỏng.</p>':""}
     ${savedRoom?`<div class="app-panel" style="margin-bottom:1rem"><div class="app-row"><span>Phiên đã lưu: ${h(savedRoom)}</span><button class="button button-secondary" data-action="resume" ${disabled(!isConnected)}>Vào lại phiên</button></div></div>`:""}
     <div class="app-grid"><section class="app-panel"><h2>Tạo phòng</h2><form class="app-form" data-form="create"><label class="field"><span>Tên của bạn</span><input name="name" required maxlength="24" autocomplete="nickname"></label><button class="button button-gold" ${disabled(!isConnected)}>Tạo phòng</button></form></section>
@@ -70,7 +79,7 @@ function renderPlaying(room,me,privateState,ui) {
 }
 function renderResults(room,me,ui) {
   const r=room.round_result,winners=r?.winners??[];
-  return `<section class="sign app-result-banner"><h2 class="heading">${room.is_session_ended?"Chốt buổi":winners.length>1?"Trùng kinh!":winners.length===1?"Có kinh!":"Hết số"}</h2><p>Hũ lộc: ${room.pot_points} điểm</p></section><div class="app-grid"><section class="app-panel"><h2>Người thắng</h2>${winners.length?`<ul class="app-winner-list">${winners.map(w=>`<li class="app-winner"><div><strong>${h(getPlayerName(room,w.participant_id))}</strong><div class="app-subtle">${w.ticket_ids.length} tờ hợp lệ · ${w.base_points} cơ bản · ${w.golden_bonus_points} Dê Vàng · ${w.pot_points} hũ</div></div><span class="badge badge-host">+${w.awarded_points} điểm</span></li>`).join("")}</ul>`:"<p>Không có người thắng.</p>"}${room.awards.map(a=>`<p><strong>${h(a.label)}:</strong> ${a.participant_ids.map(id=>h(getPlayerName(room,id))).join(", ")} (${a.value})</p>`).join("")}${me.role==="host"&&!room.is_session_ended?`<div class="app-row"><button class="button button-gold" data-action="new-round" ${disabled(!ui.isConnected)}>Ván mới</button><button class="button button-secondary" data-action="end" ${disabled(!ui.isConnected)}>Chốt buổi</button></div>`:""}</section>${renderParticipants(room,me,ui.isConnected)}</div>${renderReactions(room,me,ui.isConnected)}`;
+  return `<section class="sign app-result-banner">${SIGN_LIGHTS}<h2 class="heading">${room.is_session_ended?"Chốt buổi":winners.length>1?"Trùng kinh!":winners.length===1?"Có kinh!":"Hết số"}</h2><p>Hũ lộc: ${room.pot_points} điểm</p></section><div class="app-grid"><section class="app-panel"><h2>Người thắng</h2>${winners.length?`<ul class="app-winner-list">${winners.map(w=>`<li class="app-winner"><div><strong>${h(getPlayerName(room,w.participant_id))}</strong><div class="app-subtle">${w.ticket_ids.length} tờ hợp lệ · ${w.base_points} cơ bản · ${w.golden_bonus_points} Dê Vàng · ${w.pot_points} hũ</div></div><span class="badge badge-host">+${w.awarded_points} điểm</span></li>`).join("")}</ul>`:"<p>Không có người thắng.</p>"}${room.awards.map(a=>`<p><strong>${h(a.label)}:</strong> ${a.participant_ids.map(id=>h(getPlayerName(room,id))).join(", ")} (${a.value})</p>`).join("")}${me.role==="host"&&!room.is_session_ended?`<div class="app-row"><button class="button button-gold" data-action="new-round" ${disabled(!ui.isConnected)}>Ván mới</button><button class="button button-secondary" data-action="end" ${disabled(!ui.isConnected)}>Chốt buổi</button></div>`:""}</section>${renderParticipants(room,me,ui.isConnected)}</div>${renderReactions(room,me,ui.isConnected)}`;
 }
 export function renderRoom(snapshot,session,ui) {
   const room=snapshot.room,me=room.participants.find(player=>player.participant_id===session.participant_id);

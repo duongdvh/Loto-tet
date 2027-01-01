@@ -26,3 +26,11 @@
 - “Chờ kinh” trong lúc Playing/Claiming: chưa có command/event; chỉ nút mẫu khóa và giải thích. Chờ ở Lobby có `set_waiting`.
 - Chọn hình thức vật dằn số, sao chép link phòng: không có message riêng, chỉ là tùy chọn/thao tác cục bộ; không gửi server.
 - Không có lệnh rời phòng chủ động: “Rời giao diện” đóng socket, xóa phiên cục bộ; server giữ suất theo hợp đồng 30 phút. Không phát minh lệnh.
+
+
+## PR #7 — chỉnh lề và sân khấu
+
+- Dùng chung khoảng lề responsive, giữ grid co trong vùng chứa; thêm hai đèn lồng, màn nhung và tua rua theo styleguide vào trang chủ.
+- Tách bốn bóng góc khỏi dãy bóng cạnh để không vẽ chồng; dùng lại cho bảng hiệu.
+- Chrome headless: trang chủ và styleguide với `?mock=1`, viewport 320, 375, 1440 px. `clientWidth = scrollWidth` lần lượt 305, 360, 1425 px (thanh cuộn dọc 15 px); lề trái/phải bằng nhau. Không có lỗi console JavaScript, font cục bộ tải thành công. Kết quả này thay thế ghi chú chưa kiểm tra tràn ngang/console của hai trang ở trên.
+- Chưa kiểm tra trực quan các màn chơi còn lại và tích hợp server Rust trong lần chỉnh này.
