@@ -17,3 +17,11 @@ Kiểm tra cú pháp bằng `bash -n run.sh`. Khi chạy, đợi URL tunnel, m�
 Chạy `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings` và `cargo test --locked --workspace`. Lần này kiểm thử trên Linux. Chưa thử router di động/Cloudflare bằng thiết bị thật, chưa chờ các mốc dài theo thời gian thực và chưa chạy Windows.
 
 Luồng `node web/tests/real-integration.mjs http://127.0.0.1:3000 --pause-only` cũng đạt trên binary Rust thường, với lịch quay tạm dừng khi Host đóng socket, nối lại, đổi token, từ chối token cũ và chuyển quyền thủ công.
+
+## Tự cài giọng hô và rà hồi quy WebSocket
+
+- `run.sh` dùng `unzip -n` để cài các MP3 còn thiếu vào `target/release/so/`. Đã thử ZIP thật đủ 90 tệp, giữ nguyên một MP3 đặt trước, và chạy thử với tiến trình server/tunnel giả lập khi thiếu `unzip` hoặc ZIP lỗi.
+- Sửa lỗi phản hồi `RATE_LIMITED` mất `request_id` khi JSON có ID hợp lệ nhưng command thiếu trường. Test WebSocket mới tái hiện giá trị `null` trên main, kiểm tra ID sau sửa và kiểm tra giới hạn tự nhả sau 1 giây.
+- Chạy lại các ca timer giữa hai ván, lệnh đến sát hạn, token theo phòng/socket, dữ liệu riêng, giới hạn kích thước và tần suất. Không sửa core trong lần này.
+
+Kiểm tra trên Linux với `bash -n run.sh`, `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings` và `cargo test --locked --workspace`. Chưa chạy trên Termux qua Cloudflare hoặc kiểm tra tiếng hô trên iPhone.

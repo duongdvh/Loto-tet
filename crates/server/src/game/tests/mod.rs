@@ -237,3 +237,26 @@ async fn rejects_binary_unknown_commands_rate_and_oversize() {
         assert_eq!(opcode, 8);
     }
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn rate_limited_reply_keeps_readable_request_id_for_invalid_command() {
+    let server = Server::start().await;
+    let mut socket = server.connect();
+
+    let invalid = json!({"type":"create_room"});
+    assert_eq!(socket.request(invalid.clone())["code"], "INVALID_MESSAGE");
+    for _ in 1..12 {
+        assert_eq!(
+            socket.request(json!({"type":"bogus"}))["code"],
+            "UNKNOWN_TYPE"
+        );
+    }
+
+    socket.send_text(r#"{"type":"create_room","request_id":"missing-name"}"#);
+    let response = socket.read_until(|message| message["type"] == "error");
+    assert_eq!(response["code"], "RATE_LIMITED");
+    assert_eq!(response["request_id"], "missing-name");
+
+    server.advance_to(1_000);
+    assert_eq!(socket.request(invalid)["code"], "INVALID_MESSAGE");
+}
