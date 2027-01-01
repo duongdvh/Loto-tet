@@ -346,6 +346,7 @@ name = "loto-server"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "loto-core",
  "mime_guess",
  "rust-embed",
  "serde",

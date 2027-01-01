@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 axum.workspace = true
+loto-core = { path = "../core" }
 mime_guess.workspace = true
 rust-embed.workspace = true
 serde.workspace = true
