@@ -243,7 +243,7 @@ Có thể thêm `--mode=double_kinh`, `--mode=full_ticket`, `--golden` hoặc `-
 Không. Chỉ cần trình duyệt và URL máy chủ.
 
 **Tại sao không nghe tiếng hô?**  
-Kiểm tra nút bật tiếng, tương tác với trang nếu trình duyệt chặn tự phát và kiểm tra tệp trong `so/`. Siêu tốc và mock không phát âm thanh.
+Kiểm tra nút bật tiếng hô, tương tác với trang nếu trình duyệt chặn tự phát và kiểm tra tệp trong `so/`. Siêu tốc và mock không phát tiếng hô. Âm hiệu ứng có nút bật/tắt riêng.
 
 **Mất mạng có phải chọn lại tờ không?**  
 Nếu khôi phục phiên hợp lệ trong thời gian lưu phiên 30 phút, server giữ tờ, dấu dằn và điểm. Khởi động lại server sẽ mất phiên.
