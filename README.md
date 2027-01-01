@@ -30,6 +30,7 @@ Sau khi [khởi động máy chủ](#cài-đặt), mở [trò chơi](http://127.
 - [Yêu cầu hệ thống](#yêu-cầu-hệ-thống)
 - [Cài đặt](#cài-đặt)
 - [Cách chơi](#cách-chơi)
+- [Chơi trên iPhone](#chơi-trên-iphone)
 - [Cấu hình](#cấu-hình)
 - [Cấu trúc thư mục](#cấu-trúc-thư-mục)
 - [Kiểm thử](#kiểm-thử)
@@ -50,8 +51,8 @@ Máy chủ giữ trạng thái, quay số và chấm điểm; trình duyệt c�
 - Mỗi người chọn 1–3 trong 6 tờ được cấp. Tờ 9×9 có 45 số; quay không lặp từ 1 đến 90.
 - Ba điều kiện thắng, hai tùy chọn độc lập, xét trùng kinh trong 5 giây, điểm, hũ lộc và danh hiệu cuối buổi.
 - Dằn số bằng hạt bắp hoặc con cờ gỗ; Chờ ở phòng chờ; thử thách khi kinh sai và biểu cảm.
-- Hiệu ứng lồng cầu quay, vật dằn rơi, pháo giấy; hỗ trợ giảm chuyển động theo tùy chọn hệ thống.
-- Hỗ trợ bộ 90 MP3 hô số, bật/tắt tiếng theo từng thiết bị. Chủ xị mặc định bật tiếng.
+- Hiệu ứng lồng cầu quay, vật dằn rơi, pháo giấy khi có kinh và linh vật dê khi kinh sai. Hiệu ứng chuyển động theo tùy chọn giảm chuyển động của thiết bị.
+- Hỗ trợ bộ 90 MP3 hô số. Tiếng hô và âm hiệu ứng có nút bật/tắt riêng trên mỗi thiết bị. Tiếng hô mặc định bật cho chủ xị.
 - Khôi phục phiên trong 30 phút từ khi ngắt kết nối được server phát hiện; tạm dừng lịch quay khi chủ xị mất kết nối và hỗ trợ chuyển quyền.
 
 | Điều kiện / tùy chọn | Luật |
@@ -129,6 +130,15 @@ Không cần npm install để chạy giao diện. Nội dung `web/` được nh
 
 Ví dụ: ở luật Truyền thống, khi số mới hoàn thành hàng gồm 5 số trên tờ, chọn tờ đó và báo KINH ngay. Các báo hợp lệ cùng lượt trong cửa sổ xét kinh được tính đồng thắng.
 
+### Chơi trên iPhone
+
+1. Mở link HTTPS của phòng trong Safari. Nếu chủ xị đưa mã QR, quét bằng Camera rồi mở link.
+2. Nhập tên và chọn **Người chơi**. Chọn từ 1 đến 3 tờ, hoặc chọn **Khán giả** để xem bảng số chung.
+3. Nếu cần, bấm **Chữ to**. Trong phòng, nút **Bật tiếng hô** điều khiển giọng MP3, nút **Bật âm hiệu ứng** điều khiển tiếng báo kinh. Safari cần thao tác chạm để mở âm thanh.
+4. Khi mất mạng, để tab mở để tự vào lại. Nếu đã đóng tab, mở lại cùng địa chỉ và bấm **Vào lại phiên** trong vòng 30 phút kể từ lúc server phát hiện mất kết nối.
+
+iPhone chạy giao diện trong Safari. Máy Linux hoặc Android có Termux chạy máy chủ Rust. Nếu cùng Wi-Fi, mở IP nội bộ của máy chủ kèm cổng `3000`. Nếu khác mạng, dùng URL HTTPS của tunnel.
+
 ## Cấu hình
 
 | Thiết lập | Giá trị / vị trí |
@@ -184,6 +194,8 @@ node web/tests/mock-modes.mjs
 node web/tests/audio-events.mjs
 node web/tests/render-views.mjs
 node web/tests/state-effects.mjs
+node web/tests/game-sounds.mjs
+node web/tests/room-experience.mjs
 ```
 
 Sau khi server thật đã chạy (ở terminal khác), kiểm thử tích hợp:
@@ -198,7 +210,7 @@ Có thể thêm `--mode=double_kinh`, `--mode=full_ticket`, `--golden` hoặc `-
 
 - [x] Luật chơi, phòng, kết nối WebSocket và khôi phục phiên.
 - [x] Giao diện, mock server, tiếng hô, biểu cảm và hiệu ứng Tết.
-- [ ] QR mời phòng, Viewer TV, thiệp khoe kinh và hỗ trợ thiết bị — [PR #16](https://github.com/duongdvh/Loto-tet/pull/16), chờ duyệt; chưa có trên main.
+- [x] QR mời phòng, bảng số cho khán giả, thiệp khoe kinh và nút chữ to.
 - [ ] Xác minh thêm trên thiết bị thật, gồm 90 MP3 và các chế độ thắng qua tunnel (xem [ghi chú](notes/agent-b.md)).
 
 ## Đóng góp
@@ -216,13 +228,13 @@ Hướng dẫn đóng góp riêng `CONTRIBUTING.md`: **[CẦN BỔ SUNG]**. Hi�
 Không. Chỉ cần trình duyệt và URL máy chủ.
 
 **Tại sao không nghe tiếng hô?**  
-Kiểm tra nút bật tiếng, tương tác với trang nếu trình duyệt chặn tự phát và kiểm tra tệp trong `so/`. Siêu tốc và mock không phát âm thanh.
+Chạm **Bật tiếng hô** và kiểm tra MP3 trong `so/`. Siêu tốc và chế độ mô phỏng không phát giọng hô. Âm hiệu ứng có nút riêng.
 
 **Mất mạng có phải chọn lại tờ không?**  
 Nếu khôi phục phiên hợp lệ trong thời gian lưu phiên 30 phút, server giữ tờ, dấu dằn và điểm. Khởi động lại server sẽ mất phiên.
 
-**Vì sao nút Chờ trong ván bị khóa?**  
-Chờ chỉ được định nghĩa trong Lobby; nút Chờ kinh trong ván chưa có lệnh trong hợp đồng.
+**Có thể bật Chờ ở đâu?**  
+Dùng **Chờ!** trong phòng chờ để bỏ lượt tham gia ván kế tiếp.
 
 **Có thể mở file HTML trực tiếp hoặc dùng GitHub Pages để chơi thật không?**  
 Chơi thật cần server Rust và WebSocket. Có thể xem mock qua HTTP với `?mock=1`; mock chỉ mô phỏng giữa các tab cùng origin, không thay thế backend thật.
