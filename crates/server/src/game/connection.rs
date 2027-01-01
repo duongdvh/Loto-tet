@@ -10,7 +10,10 @@ use axum::{
 };
 use loto_core::GameError;
 use serde_json::Value;
-use tokio::sync::{mpsc, oneshot, watch};
+use tokio::{
+    sync::{mpsc, oneshot, watch},
+    time::{self, Instant, MissedTickBehavior},
+};
 
 use super::{
     actor::{Event, Opening},
@@ -99,6 +102,7 @@ fn is_allowed_origin(headers: &HeaderMap) -> bool {
 async fn serve_socket(mut socket: WebSocket, game: Game) {
     let (messages, mut outbound) = mpsc::channel(32);
     let (cancel, mut cancelled) = watch::channel(false);
+    let heartbeat_interval = game.inner.heartbeat_interval;
     let mut connection = Connection {
         game,
         peer: Peer::new(messages, cancel),
@@ -106,13 +110,50 @@ async fn serve_socket(mut socket: WebSocket, game: Game) {
         arrivals: VecDeque::new(),
     };
 
+    poll_socket(
+        &mut socket,
+        &mut connection,
+        &mut outbound,
+        &mut cancelled,
+        heartbeat_interval,
+    )
+    .await;
+    connection.disconnect().await;
+    let _ = time::timeout(Duration::from_secs(1), socket.send(Message::Close(None))).await;
+}
+
+async fn poll_socket(
+    socket: &mut WebSocket,
+    connection: &mut Connection,
+    outbound: &mut mpsc::Receiver<Value>,
+    cancelled: &mut watch::Receiver<bool>,
+    heartbeat_interval: Duration,
+) {
+    let start = Instant::now() + heartbeat_interval;
+    let mut heartbeat = time::interval_at(start, heartbeat_interval);
+    heartbeat.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    let mut ping_index = 0_u64;
+    let mut pending_pong = None;
+
     loop {
         tokio::select! {
             biased;
             _ = cancelled.changed() => break,
+            _ = heartbeat.tick() => {
+                if pending_pong.is_some() {
+                    break;
+                }
+                ping_index = ping_index.wrapping_add(1);
+                let ping = ping_index.to_be_bytes();
+                if !send_frame(socket, Message::Ping(ping.to_vec().into())).await {
+                    break;
+                }
+                pending_pong = Some(ping);
+                // A slow write must not consume the time allowed for the reply.
+                heartbeat.reset();
+            }
             Some(value) = outbound.recv() => {
-                let send = socket.send(Message::Text(value.to_string().into()));
-                if !matches!(tokio::time::timeout(Duration::from_secs(5), send).await, Ok(Ok(()))) {
+                if !send_frame(socket, Message::Text(value.to_string().into())).await {
                     break;
                 }
             }
@@ -123,28 +164,41 @@ async fn serve_socket(mut socket: WebSocket, game: Game) {
                         connection.peer.send(Error::INVALID_MESSAGE.reply(None));
                     }
                 }
-                Some(Ok(Message::Ping(_) | Message::Pong(_))) => {},
+                Some(Ok(Message::Pong(payload))) => {
+                    if pending_pong.as_ref().is_some_and(|ping| payload.as_ref() == ping) {
+                        pending_pong = None;
+                    }
+                }
+                Some(Ok(Message::Ping(_))) => {},
                 _ => break,
             },
         }
     }
+}
 
-    if let Some(binding) = connection.binding {
-        let _ = binding
-            .room
-            .send(
-                Event::Disconnect {
-                    participant_id: binding.participant_id,
-                    peer: connection.peer,
-                },
-                &connection.game.inner.clock,
-            )
-            .await;
-    }
-    let _ = tokio::time::timeout(Duration::from_secs(1), socket.send(Message::Close(None))).await;
+async fn send_frame(socket: &mut WebSocket, message: Message) -> bool {
+    matches!(
+        time::timeout(Duration::from_secs(5), socket.send(message)).await,
+        Ok(Ok(()))
+    )
 }
 
 impl Connection {
+    async fn disconnect(self) {
+        if let Some(binding) = self.binding {
+            let _ = binding
+                .room
+                .send(
+                    Event::Disconnect {
+                        participant_id: binding.participant_id,
+                        peer: self.peer,
+                    },
+                    &self.game.inner.clock,
+                )
+                .await;
+        }
+    }
+
     async fn handle_text(&mut self, text: &str) {
         let parsed = read_request(text);
         let id = parsed

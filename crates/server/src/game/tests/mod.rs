@@ -1,7 +1,12 @@
+mod boundaries;
 mod claims;
 mod client;
 
-use std::{net::SocketAddr, sync::atomic::Ordering};
+use std::{
+    net::SocketAddr,
+    sync::{atomic::Ordering, Arc},
+    time::Duration,
+};
 
 use serde_json::{json, Value};
 use tokio::{net::TcpListener, task::JoinHandle};
@@ -17,9 +22,14 @@ struct Server {
 
 impl Server {
     async fn start() -> Self {
+        Self::start_with_heartbeat(super::HEARTBEAT_INTERVAL).await
+    }
+
+    async fn start_with_heartbeat(heartbeat_interval: Duration) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
-        let game = Game::new().unwrap();
+        let mut game = Game::new().unwrap();
+        Arc::get_mut(&mut game.inner).unwrap().heartbeat_interval = heartbeat_interval;
         game.inner.clock.now_ms.store(1, Ordering::SeqCst);
         let app = crate::build_router(std::path::PathBuf::new(), game.clone());
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });

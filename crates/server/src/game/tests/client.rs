@@ -52,6 +52,22 @@ impl Client {
         self.send_frame(2, data);
     }
 
+    pub fn close_and_wait(mut self) {
+        self.send_frame(8, &1000_u16.to_be_bytes());
+        loop {
+            match self.read_frame() {
+                Ok((8, _)) => return,
+                Ok(_) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::UnexpectedEof => return,
+                Err(error) => panic!("WebSocket chưa đóng: {error}"),
+            }
+        }
+    }
+
+    pub fn send_pong(&mut self, payload: &[u8]) {
+        self.send_frame(10, payload);
+    }
+
     fn send_frame(&mut self, opcode: u8, payload: &[u8]) {
         let mut frame = vec![0x80 | opcode];
         if payload.len() <= 125 {
@@ -74,6 +90,9 @@ impl Client {
     pub fn read_until(&mut self, pred: impl Fn(&Value) -> bool) -> Value {
         for _ in 0..128 {
             let (opcode, bytes) = self.read_frame().unwrap();
+            if opcode == 9 {
+                self.send_pong(&bytes);
+            }
             if opcode == 1 {
                 let value: Value = serde_json::from_slice(&bytes).unwrap();
                 if pred(&value) {
