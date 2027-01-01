@@ -41,7 +41,7 @@
 - Bo nhẹ 6 / 12 / 16 px; tờ dò có mép răng cưa và vân giấy in, không bo tròn. Bóng giấy thấp, bảng hiệu có chiều sâu.
 - Nút và trường nhập tối thiểu 44 px. Focus rõ ràng bằng viền xanh, nền đỏ dùng focus vàng.
 - Đèn bảng hiệu tĩnh, không nhấp nháy. Chuyển tiếp nút 150 ms; chuyển cảnh tương lai 250 ms, không quá ba lần chớp/giây, tôn trọng `prefers-reduced-motion`.
-- Mobile-first: mẫu khung 375 px đặt con cờ và tờ dò theo cột, lưới giữ đủ chín cột; mục tiêu không cuộn ngang ở 320 px. Không tắt zoom. Kiểm tra thực tế trên trình duyệt trước khi chốt.
+- Mobile-first: mẫu khung 375 px đặt con cờ và tờ dò theo cột, lưới giữ đủ chín cột; grid minmax(0,1fr), vùng chứa min-width:0 và tiêu đề co dòng để tránh tràn phải ở 320 px. Không tắt zoom. Kiểm tra thực tế trên trình duyệt trước khi chốt.
 
 ## 5. Các thành phần giao diện
 
@@ -55,7 +55,7 @@
 | Tờ dò | Lưới 9×9, mép răng cưa, giấy có vân; ba khối ngang, mỗi khối ba hàng, đường phân chia đậm; mỗi hàng 5 số, 45 số phân biệt |
 | Ô trống | Màu đặc đậm tương ứng giấy, khác hẳn ô có số, không tương tác |
 | Ô đã quay | Gạch chân số để không phụ thuộc màu |
-| Ô đã dằn | Hạt bắp lớn phủ một phần ô, số nằm phía trên có viền sáng nên luôn đọc được; có gạch chân và tên truy cập |
+| Ô đã dằn | Hạt bắp dạt góc phải, tối đa khoảng 1.15rem cao và 32% bề rộng ô, không che tâm chữ; số nằm phía trên, có gạch chân và tên truy cập |
 | Bóng số | Viền nâu, số to; số hiện tại đỏ; số Dê Vàng có màu vàng khi đã quay |
 | Con cờ gỗ | Con cờ hiện tại cỡ lớn bằng gỗ sơn đỏ có vân, số kem lớn; lồng cầu minh họa SVG nhẹ bên cạnh; là điểm nhìn chính, không tự quay số |
 | Điểm và hũ | Số nguyên, luôn ghi rõ điểm vui, không dùng hình hoặc ký hiệu tiền thật |
@@ -77,3 +77,12 @@
 - Mở `web/styleguide.html?mock=1` (styleguide không kết nối server).
 - Kiểm tra responsive, keyboard focus, font local, tương phản, cấu trúc tờ và console. Khung 375 px là mẫu co giãn, chưa phải màn chơi.
 - Agent B đưa bản thiết kế lên nhánh riêng và Pull Request để chủ dự án duyệt; không merge hoặc triển khai màn hình trong bước này.
+
+## 8. Áp dụng bước 5B
+
+- Trang chủ dùng bảng hiệu, linh vật, biểu mẫu tạo/vào phòng. Lobby dùng danh sách vai trò, cấu hình mode và 6 tờ giấy màu, chọn 1–3 tờ.
+- Màn chơi ưu tiên con cờ gỗ đỏ và lồng cầu, lịch sử số, tờ đã chọn, nút KINH và điểm/hũ. Viewer không có tờ riêng, quyền báo kinh hay biểu cảm.
+- Vật dằn số cho phép chọn hạt bắp hoặc con cờ gỗ trên máy; hình thức chỉ là tùy chọn hiển thị, không làm thay đổi NumberMarker hoặc luật chấm.
+- Nút Chờ! ở Lobby sử dụng `set_waiting`. Nút Chờ! trong ván chỉ là mẫu bị khóa có giải thích do CONTRACT chưa có message tương ứng; không tự tạo message.
+- Kết quả hiển thị người thắng, trùng kinh, điểm cơ bản, Dê Vàng, hũ; chủ xị dùng `return_to_lobby` hoặc `end_session`.
+- Kết nối thật dùng WebSocket cùng origin; mô phỏng chỉ được import khi URL có `?mock=1`. Không tải font hoặc ảnh qua CDN.

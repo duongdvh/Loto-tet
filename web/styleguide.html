@@ -8,7 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="tokens.css">
   <style>
-    .guide-shell { width: min(1120px, calc(100% - 2rem)); margin-inline: auto; }
+    .guide-shell { width: min(1120px, calc(100% - 2rem)); min-width: 0; margin-inline: auto; }
     .guide-top { background: var(--color-red-deep); color: var(--color-paper); border-bottom: 5px solid var(--color-gold); }
     .guide-header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding-block: var(--space-3); flex-wrap: wrap; }
     .guide-brand { font-family: var(--font-heading); font-size: 1.45rem; color: var(--color-gold); }
@@ -25,9 +25,9 @@
     .stage-lantern-body { position: relative; margin-top: 12px; height: 58%; border: 2px solid var(--color-gold); border-radius: 44%; background: repeating-linear-gradient(90deg,#7a0b14 0 3px,#b3121f 3px 12px,#de4b39 12px 15px); box-shadow: 0 0 12px #ffc72c66,inset 0 0 13px #7a0b14; }
     .stage-lantern::before { content: ''; position: absolute; left: 50%; top: -12px; width: 2px; height: 26px; background: var(--color-gold); }
     .stage-lantern::after { content: ''; position: absolute; left: 43%; top: calc(58% + 12px); width: 14%; height: 24%; border-radius: 0 0 50% 50%; background: repeating-linear-gradient(90deg,#ffc72c 0 2px,#c18b1b 2px 4px); }
-    .guide-hero-grid { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr .85fr; align-items: center; gap: var(--space-8); }
+    .guide-hero-grid { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.85fr); align-items: center; gap: var(--space-8); }
     .guide-sign { text-align: center; padding: var(--space-8); }
-    .guide-mobile-frame { width: min(375px,100%); margin-inline: auto; padding: 10px; border: 2px solid var(--color-ink); border-radius: 1.25rem; background: var(--color-paper); display: grid; gap: var(--space-3); min-width: 0; }
+    .guide-mobile-frame { width: min(375px,100%); max-width: 100%; margin-inline: auto; padding: 10px; border: 2px solid var(--color-ink); border-radius: 1.25rem; background: var(--color-paper); display: grid; grid-template-columns: minmax(0,1fr); gap: var(--space-3); min-width: 0; }
     .guide-mobile-frame .ticket { padding: var(--space-3) var(--space-2); }
     .guide-mobile-frame .ticket-cell { height: 34px; font-size: clamp(.9rem, 4.4vw, 1.15rem); }
     .guide-mobile-frame .draw-marker-current { font-size: 3rem; }
@@ -44,10 +44,10 @@
     .guide-section-title { margin: 0 0 var(--space-1); color: var(--color-red-deep); font-size: clamp(1.7rem, 3vw, 2.6rem); }
     .guide-lead { margin: 0 0 var(--space-5); color: var(--color-muted); max-width: 65ch; }
     .guide-swatches { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-2); }
-    .guide-swatch { border: 1px solid var(--color-line); border-radius: var(--radius-medium); overflow: hidden; background: var(--color-surface); }
+    .guide-swatch { min-width:0; border: 1px solid var(--color-line); border-radius: var(--radius-medium); overflow: hidden; background: var(--color-surface); }
     .guide-swatch-color { display: grid; place-items: center; aspect-ratio: 1.4; font-weight: 700; font-size: .82rem; background: var(--swatch); color: var(--swatch-text, var(--color-ink)); }
     .guide-swatch-info { padding: var(--space-2); font-size: .76rem; font-weight: 600; }
-    .guide-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-4); }
+    .guide-grid { min-width: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-4); }
     .guide-panel { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-large); padding: var(--space-5); box-shadow: var(--shadow-paper); min-width: 0; }
     .guide-panel h3 { margin: 0 0 var(--space-3); font-size: 1rem; }
     .guide-caption { margin: var(--space-3) 0 0; color: var(--color-muted); font-size: .84rem; }
@@ -56,15 +56,17 @@
     .guide-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
     .guide-form { display: grid; gap: var(--space-4); }
     .guide-materials { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--space-2); }
-    .guide-material { min-height: 5rem; padding: var(--space-3); display: grid; place-items: center; text-align: center; font-size: .8rem; font-weight: 600; border: 1px solid var(--color-line); border-radius: var(--radius-small); }
-    .guide-ticket-header { display: flex; justify-content: space-between; gap: var(--space-2); align-items: center; margin-bottom: var(--space-2); font-size: .85rem; }
+    .guide-material { min-width:0; overflow-wrap:anywhere; min-height: 5rem; padding: var(--space-3); display: grid; place-items: center; text-align: center; font-size: .8rem; font-weight: 600; border: 1px solid var(--color-line); border-radius: var(--radius-small); }
+    .guide-ticket-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); align-items: center; margin-bottom: var(--space-2); font-size: .85rem; }
     .guide-ticket-header strong { font-family: var(--font-heading); font-size: 1.30rem; color: var(--color-red-deep); font-weight: 400; }
     .guide-ticket-legend { display: flex; flex-wrap: wrap; gap: var(--space-3); font-size: .78rem; margin-top: var(--space-3); }
     .guide-legend-cell { display: inline-grid; place-items: center; width: 23px; height: 23px; margin-right: .25rem; border: 1px solid var(--color-line); background: var(--color-ticket-yellow); vertical-align: middle; }
     .guide-notices { display: grid; gap: var(--space-3); }
     .guide-footer { border-top: 1px solid var(--color-line); padding-top: var(--space-4); color: var(--color-muted); font-size: .85rem; }
+    .ticket-grid, .guide-panel, .guide-hero-art, .guide-row { max-width:100%; min-width:0; }
+    .guide-swatch-color { overflow-wrap:anywhere; }
     @media (max-width: 760px) {
-      .guide-hero-grid, .guide-grid { grid-template-columns: 1fr; }
+      .guide-hero-grid, .guide-grid { grid-template-columns: minmax(0,1fr); }
       .guide-swatches { grid-template-columns: repeat(4, minmax(0,1fr)); }
       .guide-hero { padding-block: 3.5rem var(--space-8); }
       .stage-lantern { top: 0; }
