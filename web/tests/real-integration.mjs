@@ -4,6 +4,9 @@ const origin = new URL(process.argv[2] ?? "http://127.0.0.1:3000");
 const endpoint = new URL("/ws", origin);
 endpoint.protocol = origin.protocol === "https:" ? "wss:" : "ws:";
 const clients = [];
+const mode=process.argv.find(value=>value.startsWith("--mode="))?.slice(7)??"traditional";
+const isGoldenEnabled=process.argv.includes("--golden");
+assert(["traditional","double_kinh","full_ticket"].includes(mode),"Unsupported --mode");
 const RESPONSE_TIMEOUT_MS = 5000;
 const DRAW_TIMEOUT_MS = 12000;
 let requestCounter = 0;
@@ -106,7 +109,7 @@ async function openRoom() {
   return { host, player, viewer, hostSession, playerSession, room_code };
 }
 
-async function prepareRound({ host, player, viewer, hostSession }) {
+async function prepareRound({ host, player, viewer, hostSession }, roundMode = "traditional", isGolden = false) {
   const host_token = hostSession.host_token;
   await expectError(host, "start_round", { host_token }, "NOT_READY");
   await expectError(viewer, "send_reaction", { reaction: "clap" }, "FORBIDDEN");
@@ -114,7 +117,7 @@ async function prepareRound({ host, player, viewer, hostSession }) {
   await expectAck(player, "set_waiting", { is_waiting: true });
   await expectAck(player, "set_waiting", { is_waiting: false });
   await expectAck(host, "set_round_config", { host_token, round_config: {
-    mode: "traditional", normal_draw_interval_ms: 5000, is_speed_enabled: true, is_golden_goat_enabled: false
+    mode: roundMode, normal_draw_interval_ms: 5000, is_speed_enabled: true, is_golden_goat_enabled: isGolden
   } });
   const tickets = new Map();
   for (const client of [host, player]) {
@@ -129,11 +132,12 @@ async function prepareRound({ host, player, viewer, hostSession }) {
   return tickets;
 }
 
-function getClaimTickets(tickets, draws) {
+function getClaimTickets(tickets, draws, roundMode) {
   const before = new Set(draws.slice(0, -1).map(draw => draw.number));
   const after = new Set(draws.map(draw => draw.number));
-  const qualifies = (ticket, numbers) => ticket.cells.some(row =>
-    row.filter(number => number !== null).every(number => numbers.has(number)));
+  const required = {traditional:1,double_kinh:2,full_ticket:9}[roundMode];
+  const qualifies = (ticket, numbers) => ticket.cells.filter(row =>
+    row.filter(number => number !== null).every(number => numbers.has(number))).length >= required;
   return tickets.filter(ticket => qualifies(ticket, after) && !qualifies(ticket, before));
 }
 
@@ -163,7 +167,7 @@ async function checkResult({ host, player, viewer, hostSession }, tickets) {
       return next?.draws.length >= index && next;
     }, DRAW_TIMEOUT_MS);
     assert.equal(new Set(room.draws.map(draw => draw.number)).size, room.draws.length);
-    const claims = [host, player].map(client => ({ client, valid: getClaimTickets(tickets.get(client), room.draws) }))
+    const claims = [host, player].map(client => ({ client, valid: getClaimTickets(tickets.get(client), room.draws, room.round_config.mode) }))
       .filter(claim => claim.valid.length > 0);
     if (!claims.length) continue;
     await Promise.all(claims.map(({ client, valid }) => expectAck(client, "claim", {
@@ -177,7 +181,17 @@ async function checkResult({ host, player, viewer, hostSession }, tickets) {
     assert.equal(finished.round_result.winners.length, claims.length);
     assert.equal(finished.round_result.reason, "claimed");
     assert(finished.round_result.winners.every(winner => winner.base_points === Math.floor(100 / claims.length)));
-    assert.equal(finished.pot_points, 20 + 100 % claims.length);
+    const pot=20 + 100 % claims.length, isFull=room.round_config.mode==="full_ticket";
+    const potShare=isFull?Math.floor(pot/claims.length):0;
+    const goldenBonus=room.draws.at(-1).is_golden?Math.floor(100/claims.length):0;
+    assert.equal(finished.pot_points,pot-potShare*claims.length);
+    assert.equal(room.golden_number,room.draws.find(draw=>draw.is_golden)?.number??null);
+    for(const winner of finished.round_result.winners){
+      assert.equal(winner.golden_bonus_points,goldenBonus);
+      assert.equal(winner.pot_points,potShare);
+      assert.equal(winner.awarded_points,winner.base_points+goldenBonus+potShare);
+      if(isFull)assert(winner.has_full_ticket);
+    }
     for (const winner of finished.round_result.winners) {
       assert.equal(finished.participants.find(participant => participant.participant_id === winner.participant_id).score_points, winner.awarded_points);
     }
@@ -247,7 +261,7 @@ try {
   }
   if (!process.argv.includes("--pause-only")) {
     const room = await openRoom();
-    const tickets = await prepareRound(room);
+    const tickets = await prepareRound(room,mode,isGoldenEnabled);
     await checkFirstDraw(room, tickets);
     await checkResult(room, tickets);
     await checkResume(room);
