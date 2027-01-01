@@ -203,16 +203,56 @@ async function checkResume({ host, player, hostSession, playerSession, room_code
   console.log("Session: reconnect and explicit host transfer passed");
 }
 
+async function checkHostPauseAndResume() {
+  const context = await openRoom();
+  const { host, player, viewer, hostSession, room_code } = context;
+  await prepareRound(context);
+  const before = await waitFor(() => {
+    const room = getState(host)?.room;
+    return room?.draws.length === 1 && room;
+  }, DRAW_TIMEOUT_MS);
+  await expectAck(player, "send_reaction", { reaction: "clap" });
+  await waitFor(() => viewer.messages.some(message => message.type === "reaction" && message.reaction === "clap"));
+  await expectError(player, "send_reaction", { reaction: "clap" }, "RATE_LIMITED");
+  host.socket.close();
+  const paused = await waitFor(() => {
+    const room = getState(player)?.room;
+    return room?.is_paused_for_host && room;
+  });
+  assert.equal(paused.next_draw_at_ms, null);
+  assert(Number.isInteger(paused.host_transfer_at_ms));
+  const resumed = await createClient();
+  const session = await send(resumed, "resume_session", { room_code, session_token: hostSession.session_token });
+  assert.equal(session.type, "session_ready");
+  assert.equal(session.participant_id, hostSession.participant_id);
+  assert.equal(session.role, "host");
+  assert(session.host_token !== hostSession.host_token, "host token must rotate");
+  const room = await waitFor(() => {
+    const state = getState(resumed)?.room;
+    return state && !state.is_paused_for_host && state.next_draw_at_ms !== null && state;
+  });
+  assert.equal(room.round_id, before.round_id);
+  assert(room.draws.length >= before.draws.length);
+  await expectError(resumed, "transfer_host", { host_token: hostSession.host_token, participant_id: getState(player).room.participants.find(x => x.role === "player").participant_id }, "INVALID_HOST_TOKEN");
+  await expectAck(resumed, "transfer_host", { host_token: session.host_token, participant_id: getState(player).room.participants.find(x => x.role === "player").participant_id });
+  await waitFor(() => player.messages.some(message => message.type === "host_granted"));
+  await waitFor(() => getState(player)?.room.participants.find(x => x.role === "host")?.participant_id !== hostSession.participant_id);
+  console.log("Host disconnect: timer paused, resume, host token rotated, old token rejected, transfer; reaction and rate limit passed");
+}
+
 try {
   try { await checkHttp(); }
   catch (error) {
     throw new Error("Rust server HTTP prerequisite failed: " + origin.origin, { cause: error });
   }
-  const room = await openRoom();
-  const tickets = await prepareRound(room);
-  await checkFirstDraw(room, tickets);
-  await checkResult(room, tickets);
-  await checkResume(room);
+  if (!process.argv.includes("--pause-only")) {
+    const room = await openRoom();
+    const tickets = await prepareRound(room);
+    await checkFirstDraw(room, tickets);
+    await checkResult(room, tickets);
+    await checkResume(room);
+  }
+  await checkHostPauseAndResume();
   console.log("Real Rust server integration passed");
 } finally {
   for (const client of clients) client.socket.close();
