@@ -60,3 +60,55 @@ assert.equal(getRoomEventMessage({...challenge,round_id:"old"},room),null);
 assert.equal(getRoomEventMessage({type:"reaction",reaction:"constructor"},room),null);
 assert.equal(getRoomEventMessage(challenge,{...room,is_session_ended:true}),null);
 console.log("Audio/events: role defaults, opt-in, new draws, speed, resume, missing audio, rejection and room messages passed");
+
+const bufferedRequests = [];
+const sounds = [];
+let isInGesture = false;
+let resumes = 0;
+const context = {
+  state: "suspended",
+  destination: {},
+  resume() {
+    assert(isInGesture, "unlock phải gọi resume trong thao tác chạm");
+    resumes++;
+    this.state = "running";
+    return Promise.resolve();
+  },
+  async decodeAudioData(bytes) { return bytes; },
+  createBufferSource() {
+    return {
+      connect() {},
+      disconnect() {},
+      start() { sounds.push({ action: "start", value: this.buffer }); },
+      stop() { sounds.push({ action: "stop", value: this.buffer }); }
+    };
+  }
+};
+const unlocked = createDrawAudio({
+  createContext: () => context,
+  createAudio: () => { assert.fail("dùng lại AudioContext đã mở"); },
+  fetchAudio(url, { signal }) {
+    return new Promise(resolve => bufferedRequests.push({ url, signal, resolve }));
+  }
+});
+isInGesture = true;
+const ready = unlocked.unlock();
+isInGesture = false;
+await ready;
+assert.equal(resumes, 1);
+await unlocked.unlock();
+assert.equal(resumes, 1);
+unlocked.update(initial, first, host);
+unlocked.update(first, second, host);
+assert.deepEqual(bufferedRequests.map(request => request.url), ["/so/7.mp3", "/so/90.mp3"]);
+assert(bufferedRequests[0].signal.aborted);
+for (const [index, request] of bufferedRequests.entries()) {
+  request.resolve({ ok: true, arrayBuffer: async () => index });
+}
+await new Promise(resolve => setImmediate(resolve));
+assert.deepEqual(sounds, [{ action: "start", value: 1 }]);
+unlocked.update(second, second, {...host, isAwaitingSnapshot: true});
+assert.deepEqual(sounds, [{ action: "start", value: 1 }, { action: "stop", value: 1 }]);
+assert.equal(bufferedRequests.length, 2);
+await createDrawAudio({isMock: true, createContext: () => assert.fail("mock không mở AudioContext")}).unlock();
+console.log("Audio unlock: trusted gesture, reuses context, cancels stale clips and stops on reconnect");

@@ -134,7 +134,7 @@ function handleForm(event) {
   const form=event.target;if(!form.dataset.form)return;event.preventDefault();
   const data=new FormData(form),name=String(data.get("name")??"").trim();
   switch(form.dataset.form){
-    case "create":send("create_room",{name});break;
+    case "create":drawAudio.unlock();send("create_room",{name});break;
     case "join":send("join_room",{name,room_code:String(data.get("room_code")).trim().toUpperCase(),role:data.get("role")});break;
     case "tickets":send("select_tickets",{ticket_ids:ui.draftTickets});break;
     case "config":sendHost("set_round_config",{round_config:{mode:data.get("mode"),normal_draw_interval_ms:Number(data.get("interval"))*1000,is_speed_enabled:data.has("speed"),is_golden_goat_enabled:data.has("golden")}});break;
@@ -171,14 +171,19 @@ function handleAction(event) {
     case "share":shareRoom();break;
     case "leave":leaveRoom();break;
     case "waiting":send("set_waiting",{is_waiting:!me.is_waiting});break;
-    case "start":sendHost("start_round");break;
+    case "start":
+      if(isSoundEnabled(me?.role,ui.soundPreference)&&!room.round_config.is_speed_enabled)drawAudio.unlock();
+      sendHost("start_round");break;
     case "transfer":sendHost("transfer_host",{participant_id:button.dataset.player});break;
     case "reaction":send("send_reaction",{reaction:button.dataset.reaction});break;
     case "marker":{const number=Number(button.dataset.number),ticketId=button.dataset.ticket;const isMarked=snapshot.private.markers.some(m=>m.ticket_id===ticketId&&m.number===number);send("set_number_marker",{round_id:room.round_id,ticket_id:ticketId,number,is_marked:!isMarked});break;}
     case "claim":{if(!ui.claimTickets.length){showNotice("Chọn ít nhất một tờ muốn báo kinh.",true);break;}send("claim",{round_id:room.round_id,draw_index:room.draws.at(-1).draw_index,ticket_ids:ui.claimTickets});break;}
     case "new-round":sendHost("return_to_lobby");break;
     case "end":sendHost("end_session");break;
-    case "sound":ui.soundPreference=!isSoundEnabled(me?.role,ui.soundPreference);if(!ui.soundPreference)drawAudio.stop();render();break;
+    case "sound":
+      ui.soundPreference=!isSoundEnabled(me?.role,ui.soundPreference);
+      if(ui.soundPreference)drawAudio.unlock();else drawAudio.stop();
+      render();break;
   }
 }
 main.addEventListener("submit",handleForm);

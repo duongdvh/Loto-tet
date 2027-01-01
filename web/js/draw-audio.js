@@ -13,8 +13,65 @@ export function getNewDrawNumber(previous, next, isAwaitingSnapshot = false) {
   return draw.draw_index > (previous.draws.at(-1)?.draw_index ?? 0) ? draw.number : null;
 }
 
-export function createDrawAudio({ createAudio = source => new Audio(source), isMock = false } = {}) {
+function createBrowserAudioContext() {
+  const AudioContext = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+  return AudioContext ? new AudioContext() : null;
+}
+
+function createBufferedAudio(context, url, fetchAudio) {
+  const request = new AbortController();
+  let source = null;
+
+  async function play() {
+    const response = await fetchAudio(url, { signal: request.signal });
+    if (!response.ok || request.signal.aborted) return;
+    const buffer = await context.decodeAudioData(await response.arrayBuffer());
+    if (request.signal.aborted) return;
+
+    const nextSource = context.createBufferSource();
+    nextSource.buffer = buffer;
+    nextSource.connect(context.destination);
+    nextSource.onended = () => {
+      nextSource.disconnect();
+      if (source === nextSource) source = null;
+    };
+    nextSource.start();
+    source = nextSource;
+  }
+
+  function pause() {
+    request.abort();
+    if (!source) return;
+    source.onended = null;
+    source.stop();
+    source.disconnect();
+    source = null;
+  }
+  return { play, pause };
+}
+
+export function createDrawAudio({
+  createAudio = source => new Audio(source),
+  createContext = createBrowserAudioContext,
+  fetchAudio = (...args) => fetch(...args),
+  isMock = false
+} = {}) {
   let audio = null;
+  let context = null;
+
+  function unlock() {
+    if (isMock) return Promise.resolve();
+    try {
+      context ??= createContext();
+      if (context && context.state !== "running") {
+        // Safari requires this call to start inside the trusted click handler.
+        return Promise.resolve(context.resume()).catch(() => {});
+      }
+    } catch {
+      context = null;
+    }
+    return Promise.resolve();
+  }
   function stop() {
     const current = audio;
     audio = null;
@@ -31,14 +88,17 @@ export function createDrawAudio({ createAudio = source => new Audio(source), isM
     if (number === null) return;
     stop();
     try {
-      audio = createAudio(`/so/${number}.mp3`);
+      const url = `/so/${number}.mp3`;
+      audio = context?.state === "running"
+        ? createBufferedAudio(context, url, fetchAudio)
+        : createAudio(url);
       const current = audio;
       // Missing recordings and autoplay restrictions must never block the game.
-      current.addEventListener("error", () => { if (audio === current) stop(); }, { once: true });
+      current.addEventListener?.("error", () => { if (audio === current) stop(); }, { once: true });
       Promise.resolve(current.play()).catch(() => { if (audio === current) stop(); });
     } catch {
       stop();
     }
   }
-  return { update, stop };
+  return { unlock, update, stop };
 }
