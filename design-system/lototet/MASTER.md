@@ -4,7 +4,7 @@
 
 - Tinh thần: đêm gánh lô tô hội chợ ngày Tết, vui nhộn, gần gũi, có chất thủ công Việt Nam. Không mô phỏng giao diện trò chơi có sẵn.
 - Sân khấu màn nhung đỏ có nếp, tua rua vàng thành từng chùm, bảng hiệu với bóng đèn tròn tĩnh và đèn lồng hai bên. Nội dung đọc trên giấy điệp sáng, các tờ dò là giấy màu.
-- Linh vật dê là minh họa mới theo tinh thần in khắc gỗ Đông Hồ, không sao chép tác phẩm có sẵn. Minh họa không lấn át dữ liệu trò chơi.
+- Linh vật dê là minh họa mới theo tinh thần in khắc gỗ Đông Hồ, không sao chép tác phẩm có sẵn. Minh họa không lấn át dữ liệu trò chơi. Tài nguyên `web/assets/goat.webp` (1200×800, 193.088 byte, dưới 200 KB).
 - Một hệ thống nhất quán cho desktop và điện thoại. Đây chỉ là styleguide, không phải màn hình trò chơi.
 
 ## 2. Màu sắc
@@ -32,7 +32,7 @@
 | Nhãn, nút | Be Vietnam Pro | 600–700 | 14–16 px |
 | Số | Be Vietnam Pro | 700 | co theo tờ dò, tabular numbers |
 
-- Font tự lưu ở `web/fonts/`, có giấy phép OFL đi kèm. Không tải CDN khi chạy.
+- Font WOFF2 lưu cục bộ ở `web/fonts/`: `Lobster-Regular.woff2`, `BeVietnamPro-Regular.woff2`, `BeVietnamPro-SemiBold.woff2`, `BeVietnamPro-Bold.woff2`. Không subset; giữ đầy đủ bảng ánh xạ Unicode và glyph của font gốc, gồm tiếng Việt. Giữ hai file giấy phép OFL. Không tải CDN khi chạy.
 - Lobster chỉ dùng ở tiêu đề ngắn, không dùng cho đoạn văn hoặc số tờ.
 
 ## 4. Spacing, shape, motion

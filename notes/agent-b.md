@@ -5,7 +5,7 @@
 - Đọc RULES.md và CONTRACT.md v1 trên main. Chỉ cập nhật mục B của RULES.md theo duyệt một lần của chủ dự án.
 - Giữ nguyên bảy màu, Lobster, Be Vietnam Pro và minh họa dê đã duyệt. Bổ sung sân khấu, đèn lồng, tua rua, tờ in, hạt bắp, con cờ gỗ sơn đỏ, lồng cầu và khung 375 px.
 - Các mẫu là trình bày tĩnh; chưa làm màn hình, chưa kết nối WebSocket, chưa làm mock server.
-- Kiểm tra tĩnh: hai tờ mẫu đều 9×9, mỗi hàng đủ 5 số, đúng miền cột, 45 số khác nhau; ID HTML không trùng; đường dẫn tài nguyên hợp lệ, không CDN; Git blob của ảnh, 4 font và 2 giấy phép trùng file gốc.
+- Kiểm tra tĩnh: hai tờ mẫu đều 9×9, mỗi hàng đủ 5 số, đúng miền cột, 45 số khác nhau; ID HTML không trùng; đường dẫn tài nguyên hợp lệ, không CDN; Bản đầu của ảnh, 4 font và 2 giấy phép đã khớp file gốc. Bản tối ưu: WebP 1200×800, 193.088 byte, webpinfo không lỗi; bốn WOFF2 giải nén giữ nguyên bảng `cmap` và số glyph so với TTF, kiểm tra 134 ký tự tiếng Việt không thiếu. Hai giấy phép OFL giữ nguyên.
 
 ## Chưa kiểm tra
 

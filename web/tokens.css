@@ -1,7 +1,7 @@
-@font-face { font-family: Lobster; src: url('fonts/Lobster-Regular.ttf') format('truetype'); font-display: swap; }
-@font-face { font-family: 'Be Vietnam Pro'; src: url('fonts/BeVietnamPro-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Be Vietnam Pro'; src: url('fonts/BeVietnamPro-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
-@font-face { font-family: 'Be Vietnam Pro'; src: url('fonts/BeVietnamPro-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: Lobster; src: url('fonts/Lobster-Regular.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Be Vietnam Pro'; src: url('fonts/BeVietnamPro-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Be Vietnam Pro'; src: url('fonts/BeVietnamPro-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Be Vietnam Pro'; src: url('fonts/BeVietnamPro-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 :root {
   color-scheme: light;
   --color-red: #B3121F;
