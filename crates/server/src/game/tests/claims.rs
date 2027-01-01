@@ -125,4 +125,37 @@ async fn false_claim_is_public_locks_then_allows_tied_win() {
     assert_eq!(winners.len(), 2);
     assert!(winners.iter().all(|winner| winner["awarded_points"] == 50));
     assert_eq!(result["room"]["pot_points"], 20);
+
+    let end_ms = 7_000 * index as u64 + 5_000;
+    assert_eq!(
+        host.request(json!({"type":"return_to_lobby","host_token":ready["host_token"]}))["type"],
+        "ack"
+    );
+    let host_lobby = host.read_state(|room| room["phase"] == "lobby" && room["round_id"].is_null());
+    let player_lobby =
+        player.read_state(|room| room["phase"] == "lobby" && room["round_id"].is_null());
+    let new_host_id = get_ticket_ids(&host_lobby).remove(0);
+    let new_player_id = get_ticket_ids(&player_lobby).remove(0);
+    assert_eq!(
+        host.request(json!({"type":"select_tickets","ticket_ids":[new_host_id]}))["type"],
+        "ack"
+    );
+    assert_eq!(
+        player.request(json!({"type":"select_tickets","ticket_ids":[new_player_id]}))["type"],
+        "ack"
+    );
+    assert_eq!(
+        host.request(json!({"type":"start_round","host_token":ready["host_token"]}))["type"],
+        "ack"
+    );
+    let next =
+        viewer.read_state(|room| room["phase"] == "playing" && &room["round_id"] != round_id);
+    assert!(next["room"]["draws"].as_array().unwrap().is_empty());
+    server.advance_to(end_ms + 6_999);
+    assert_eq!(host.request(submit(index, &one))["code"], "STALE_DRAW");
+    server.advance_to(end_ms + 7_000);
+    let first = viewer.read_state(|room| {
+        room["draws"].as_array().unwrap().len() == 1 && &room["round_id"] != round_id
+    });
+    assert_eq!(first["room"]["draws"][0]["draw_index"], 1);
 }

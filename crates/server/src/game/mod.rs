@@ -1,5 +1,6 @@
 mod actor;
 mod connection;
+mod mailbox;
 mod protocol;
 mod snapshot;
 
@@ -11,13 +12,8 @@ use std::{
 };
 
 use loto_core::{GameError, Room};
-use tokio::sync::mpsc;
 
-use self::{
-    actor::{Actor, Event},
-    connection::Peer,
-    protocol::Error,
-};
+use self::{actor::Actor, connection::Peer, mailbox::Mailbox, protocol::Error};
 pub(crate) use connection::upgrade;
 
 const SESSION_RETENTION_MS: u64 = 1_800_000;
@@ -28,7 +24,7 @@ pub(crate) struct Game {
 }
 
 struct Inner {
-    rooms: Mutex<BTreeMap<String, mpsc::Sender<Event>>>,
+    rooms: Mutex<BTreeMap<String, Mailbox>>,
     random: Mutex<std::fs::File>,
     clock: Clock,
     #[cfg(test)]
@@ -133,7 +129,7 @@ impl Game {
         Ok(token)
     }
 
-    fn find_room(&self, room_code: &str) -> Result<mpsc::Sender<Event>, Error> {
+    fn find_room(&self, room_code: &str) -> Result<Mailbox, Error> {
         let room_code = room_code.trim().to_ascii_uppercase();
         if room_code.len() != 6 || !room_code.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
             return Err(GameError::InvalidInput.into());
@@ -147,7 +143,7 @@ impl Game {
             .ok_or(Error::ROOM_NOT_FOUND)
     }
 
-    fn create_room(&self, name: &str) -> Result<(mpsc::Sender<Event>, String), Error> {
+    fn create_room(&self, name: &str) -> Result<(Mailbox, String), Error> {
         const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
         let mut rooms = self.inner.rooms.lock().map_err(|_| Error::INTERNAL)?;
         for _ in 0..32 {
@@ -164,9 +160,9 @@ impl Game {
             }
             let host_id = self.get_token()?;
             let state = Room::new(&code, &host_id, name, self.get_seed()?)?;
-            let (sender, receiver) = mpsc::channel(64);
+            let (sender, receiver) = Mailbox::channel();
             rooms.insert(code, sender.clone());
-            tokio::spawn(Actor::new(self.clone(), state, &sender).run(receiver));
+            tokio::spawn(Actor::new(self.clone(), state, sender.clone()).run(receiver));
             return Ok((sender, host_id));
         }
         Err(Error::INTERNAL)

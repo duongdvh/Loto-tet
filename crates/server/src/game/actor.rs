@@ -4,9 +4,10 @@ use std::{collections::BTreeMap, future::pending};
 
 use loto_core::{GameError, Role, Room};
 use serde_json::{json, Value};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::oneshot;
 
 use super::{
+    mailbox::{Inbox, Mailbox},
     protocol::{Command, Error},
     snapshot::{build_private_state, build_public_state, get_role_name},
     Game, Peer, SESSION_RETENTION_MS,
@@ -48,25 +49,25 @@ pub(super) struct Actor {
     game: Game,
     room: Room,
     sessions: BTreeMap<String, Session>,
-    sender: mpsc::WeakSender<Event>,
+    sender: Mailbox,
     published_revision: u64,
     opening_deadline_ms: Option<u64>,
 }
 
 impl Actor {
-    pub fn new(game: Game, room: Room, sender: &mpsc::Sender<Event>) -> Self {
+    pub fn new(game: Game, room: Room, sender: Mailbox) -> Self {
         let deadline_ms = game.inner.clock.now_ms().saturating_add(5_000);
         Self {
             game,
             room,
             sessions: BTreeMap::new(),
-            sender: sender.downgrade(),
+            sender,
             published_revision: 0,
             opening_deadline_ms: Some(deadline_ms),
         }
     }
 
-    pub async fn run(mut self, mut inbox: mpsc::Receiver<Event>) {
+    pub async fn run(mut self, mut inbox: Inbox) {
         loop {
             let deadline_ms = self.get_deadline_ms();
             let wait = async {
@@ -75,11 +76,12 @@ impl Actor {
                     None => pending::<()>().await,
                 }
             };
-            let event = tokio::select! {
-                event = inbox.recv() => match event { Some(event) => Some(event), None => break },
-                () = wait => None,
+            let next = tokio::select! {
+                biased;
+                event = inbox.recv() => event.map(|stamped| (stamped.at_ms, Some(stamped.event))),
+                () = wait => inbox.receive_or_tick(&self.game.inner.clock),
             };
-            let now_ms = self.game.inner.clock.now_ms();
+            let Some((now_ms, event)) = next else { break };
             self.room.advance(now_ms);
             self.sessions
                 .retain(|_, session| session.expires_at_ms.is_none_or(|ms| now_ms < ms));
@@ -121,12 +123,11 @@ impl Actor {
     }
 
     fn unregister(&self) {
-        if let (Some(sender), Ok(mut rooms)) = (self.sender.upgrade(), self.game.inner.rooms.lock())
-        {
+        if let Ok(mut rooms) = self.game.inner.rooms.lock() {
             let code = self.room.get_room_code();
             if rooms
                 .get(code)
-                .is_some_and(|room| room.same_channel(&sender))
+                .is_some_and(|room| room.same_channel(&self.sender))
             {
                 rooms.remove(code);
             }

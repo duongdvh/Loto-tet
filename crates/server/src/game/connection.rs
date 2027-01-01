@@ -14,6 +14,7 @@ use tokio::sync::{mpsc, oneshot, watch};
 
 use super::{
     actor::{Event, Opening},
+    mailbox::Mailbox,
     protocol::{read_request, Command, Error, Request},
     Game,
 };
@@ -28,6 +29,10 @@ pub(super) struct Peer {
 }
 
 impl Peer {
+    pub(super) fn new(messages: mpsc::Sender<Value>, cancel: watch::Sender<bool>) -> Self {
+        Self { messages, cancel }
+    }
+
     pub(super) fn send(&self, value: Value) {
         if self.messages.try_send(value).is_err() {
             self.close();
@@ -51,7 +56,7 @@ struct Connection {
 }
 
 struct Binding {
-    room: mpsc::Sender<Event>,
+    room: Mailbox,
     participant_id: String,
 }
 
@@ -96,7 +101,7 @@ async fn serve_socket(mut socket: WebSocket, game: Game) {
     let (cancel, mut cancelled) = watch::channel(false);
     let mut connection = Connection {
         game,
-        peer: Peer { messages, cancel },
+        peer: Peer::new(messages, cancel),
         binding: None,
         arrivals: VecDeque::new(),
     };
@@ -127,10 +132,13 @@ async fn serve_socket(mut socket: WebSocket, game: Game) {
     if let Some(binding) = connection.binding {
         let _ = binding
             .room
-            .send(Event::Disconnect {
-                participant_id: binding.participant_id,
-                peer: connection.peer,
-            })
+            .send(
+                Event::Disconnect {
+                    participant_id: binding.participant_id,
+                    peer: connection.peer,
+                },
+                &connection.game.inner.clock,
+            )
             .await;
     }
     let _ = tokio::time::timeout(Duration::from_secs(1), socket.send(Message::Close(None))).await;
@@ -198,13 +206,11 @@ impl Connection {
                 request_id: request_id.to_owned(),
                 command,
             };
-            binding.room.try_send(event).map_err(|error| match error {
-                mpsc::error::TrySendError::Full(_) => GameError::RateLimited.into(),
-                mpsc::error::TrySendError::Closed(_) => Error::ROOM_NOT_FOUND,
-            })?;
+            binding.room.try_send(event, &self.game.inner.clock)?;
             return Ok(());
         }
 
+        let is_resume = matches!(command, Command::ResumeSession { .. });
         let (room, opening) = match command {
             Command::CreateRoom { name } => {
                 let (room, participant_id) = self.game.create_room(&name)?;
@@ -237,19 +243,32 @@ impl Connection {
             _ => return Err(GameError::NotInRoom.into()),
         };
         let (reply, result) = oneshot::channel();
-        room.send(Event::Open {
-            opening,
-            request_id: request_id.to_owned(),
-            peer: self.peer.clone(),
-            reply,
-        })
+        room.send(
+            Event::Open {
+                opening,
+                request_id: request_id.to_owned(),
+                peer: self.peer.clone(),
+                reply,
+            },
+            &self.game.inner.clock,
+        )
         .await
-        .map_err(|_| Error::ROOM_NOT_FOUND)?;
-        let participant_id = result.await.map_err(|_| Error::ROOM_NOT_FOUND)??;
+        .map_err(|_| get_closed_room_error(is_resume))?;
+        let participant_id = result
+            .await
+            .map_err(|_| get_closed_room_error(is_resume))??;
         self.binding = Some(Binding {
             room,
             participant_id,
         });
         Ok(())
+    }
+}
+
+fn get_closed_room_error(is_resume: bool) -> Error {
+    if is_resume {
+        GameError::InvalidSessionToken.into()
+    } else {
+        Error::ROOM_NOT_FOUND
     }
 }
