@@ -5,6 +5,9 @@ import {getErrorMessage} from "./errors.js";
 import {createDrawAudio, isSoundEnabled} from "./draw-audio.js";
 import {getRoomEventMessage} from "./room-events.js";
 import {showStateEffects} from "./state-effects.js";
+import {getInviteUrl,drawInviteQr} from "./invite-qr.js";
+import {createWakeLockController,shouldKeepScreenOn,vibrateClaim} from "./device-support.js";
+import {getWinnerCard,downloadWinnerCard} from "./winner-card.js";
 
 const params = new URLSearchParams(location.search);
 const isMock = params.get("mock") === "1";
@@ -20,7 +23,8 @@ let offerSignature = "", selectionSignature = "", isAwaitingSnapshot = true;
 const drawAudio = createDrawAudio({isMock});
 const roomSignalTimers = new Map();
 const ROOM_SIGNAL_DURATION_MS = 6500;
-const ui = {isConnected:false,soundPreference:null,markerStyle:readMarkerStyle(),draftTickets:[],claimTickets:[]};
+const wakeLock=createWakeLockController();
+const ui = {isConnected:false,isInviteOpen:false,soundPreference:null,markerStyle:readMarkerStyle(),draftTickets:[],claimTickets:[]};
 
 function readSession() {
   try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch { return null; }
@@ -57,6 +61,26 @@ function showRoomSignal(message) {
   clearTimeout(roomSignalTimers.get(signal.kind));
   roomSignalTimers.set(signal.kind,setTimeout(()=>{target.textContent="";roomSignalTimers.delete(signal.kind);},ROOM_SIGNAL_DURATION_MS));
 }
+function renderInviteQr() {
+  const canvas=document.querySelector("#room-invite-qr");
+  if(!canvas||!session)return;
+  try {
+    if(drawInviteQr(canvas,getInviteUrl(location.href,session.room_code,isMock)))return;
+  } catch { /* Keep the link-sharing control available. */ }
+  canvas.hidden=true;
+  document.querySelector("#room-invite-status").textContent="Không tạo được QR. Hãy dùng Chia sẻ link.";
+}
+function updateTextSize() {
+  const button=document.querySelector("#app-text-size");
+  const isLarge=document.documentElement.classList.contains("app-large-text");
+  button.setAttribute("aria-pressed",String(isLarge));
+  button.textContent=isLarge?"Chữ thường":"Chữ to";
+}
+function toggleTextSize() {
+  const isLarge=document.documentElement.classList.toggle("app-large-text");
+  try{localStorage.setItem("loto-large-text",String(isLarge));}catch{}
+  updateTextSize();
+}
 function render() {
   main.setAttribute("aria-busy",String(!ui.isConnected&&!snapshot));
   connection.textContent = ui.isConnected ? (isMock?"Thử nghiệm · Đã kết nối":"Đã kết nối") : "Đang kết nối lại…";
@@ -68,6 +92,8 @@ function render() {
     if(target&&!target.disabled)target.focus({preventScroll:true});
   }
   updateCountdown();
+  renderInviteQr();
+  void wakeLock.setActive(shouldKeepScreenOn(snapshot?.room,ui.isConnected));
 }
 function updateCountdown() {
   const label=document.querySelector("#draw-countdown"), room=snapshot?.room;
@@ -111,13 +137,13 @@ function acceptMessage(raw) {
   try{message=JSON.parse(raw);}catch{showNotice("Phản hồi không đọc được.",true);return;}
   switch(message.type) {
     case "session_ready":
-      if(session?.participant_id!==message.participant_id || session?.room_code!==message.room_code)ui.soundPreference=null;
+      if(session?.participant_id!==message.participant_id || session?.room_code!==message.room_code){ui.soundPreference=null;ui.isInviteOpen=false;}
       session={room_code:message.room_code,participant_id:message.participant_id,role:message.role,session_token:message.session_token,host_token:message.host_token};saveSession();isAwaitingSnapshot=true;clearRoomSignals();drawAudio.stop();break;
     case "state":acceptState(message);break;
     case "host_granted":if(session){session.host_token=message.host_token;session.role="host";saveSession();}break;
     case "error":
       showNotice(`${getErrorMessage(message.code)} [${message.code}]${message.challenge?" "+message.challenge:""}`,true);
-      if(message.code==="INVALID_SESSION_TOKEN"||(message.code==="ROOM_NOT_FOUND"&&session&&isAwaitingSnapshot)){clearSavedSession();session=null;snapshot=null;saveSession();ui.soundPreference=null;clearRoomSignals();drawAudio.stop();render();}break;
+      if(message.code==="INVALID_SESSION_TOKEN"||(message.code==="ROOM_NOT_FOUND"&&session&&isAwaitingSnapshot)){clearSavedSession();session=null;snapshot=null;saveSession();ui.soundPreference=null;ui.isInviteOpen=false;clearRoomSignals();drawAudio.stop();render();}break;
     case "reaction":
     case "claim_challenge":showRoomSignal(message);break;
     case "ack":break;
@@ -157,12 +183,12 @@ function handleChange(event) {
   }
 }
 async function shareRoom() {
-  const url=new URL(location.href);url.search="";url.searchParams.set("room",session.room_code);if(isMock)url.searchParams.set("mock","1");
-  try{await navigator.clipboard.writeText(url.href);showNotice("Đã sao chép link phòng.");}
-  catch{showNotice(url.href);}
+  const url=getInviteUrl(location.href,session.room_code,isMock);
+  try{await navigator.clipboard.writeText(url);showNotice("Đã sao chép link phòng.");}
+  catch{showNotice(url);}
 }
 function leaveRoom() {
-  clearSavedSession();session=null;snapshot=null;saveSession();ui.soundPreference=null;clearRoomSignals();drawAudio.stop();offerSignature="";selectionSignature="";ui.draftTickets=[];ui.claimTickets=[];
+  clearSavedSession();session=null;snapshot=null;saveSession();ui.soundPreference=null;ui.isInviteOpen=false;clearRoomSignals();drawAudio.stop();offerSignature="";selectionSignature="";ui.draftTickets=[];ui.claimTickets=[];
   const previous=socket;socket=null;ui.isConnected=false;previous?.close();render();connect();
 }
 function handleAction(event) {
@@ -172,6 +198,8 @@ function handleAction(event) {
   const room=snapshot.room,me=room.participants.find(p=>p.participant_id===session.participant_id);
   switch(button.dataset.action){
     case "share":shareRoom();break;
+    case "invite":ui.isInviteOpen=!ui.isInviteOpen;render();break;
+    case "winner-card":{const card=getWinnerCard(room,session.participant_id);if(card)downloadWinnerCard(card).then(ok=>{if(!ok)showNotice("Không thể tải thiệp trên máy này.",true);}).catch(()=>showNotice("Không thể tải thiệp trên máy này.",true));break;}
     case "leave":leaveRoom();break;
     case "waiting":send("set_waiting",{is_waiting:!me.is_waiting});break;
     case "start":
@@ -180,7 +208,7 @@ function handleAction(event) {
     case "transfer":sendHost("transfer_host",{participant_id:button.dataset.player});break;
     case "reaction":send("send_reaction",{reaction:button.dataset.reaction});break;
     case "marker":{const number=Number(button.dataset.number),ticketId=button.dataset.ticket;const isMarked=snapshot.private.markers.some(m=>m.ticket_id===ticketId&&m.number===number);send("set_number_marker",{round_id:room.round_id,ticket_id:ticketId,number,is_marked:!isMarked});break;}
-    case "claim":{if(!ui.claimTickets.length){showNotice("Chọn ít nhất một tờ muốn báo kinh.",true);break;}send("claim",{round_id:room.round_id,draw_index:room.draws.at(-1).draw_index,ticket_ids:ui.claimTickets});break;}
+    case "claim":{if(!ui.claimTickets.length){showNotice("Chọn ít nhất một tờ muốn báo kinh.",true);break;}if(send("claim",{round_id:room.round_id,draw_index:room.draws.at(-1).draw_index,ticket_ids:ui.claimTickets}))vibrateClaim();break;}
     case "new-round":sendHost("return_to_lobby");break;
     case "end":sendHost("end_session");break;
     case "sound":
@@ -189,6 +217,12 @@ function handleAction(event) {
       render();break;
   }
 }
+try{document.documentElement.classList.toggle("app-large-text",localStorage.getItem("loto-large-text")==="true");}catch{}
+updateTextSize();
+document.querySelector("#app-text-size").addEventListener("click",toggleTextSize);
+document.addEventListener("visibilitychange",()=>void wakeLock.refresh());
+window.addEventListener("pagehide",()=>void wakeLock.setActive(false));
+window.addEventListener("pageshow",()=>void wakeLock.setActive(shouldKeepScreenOn(snapshot?.room,ui.isConnected)));
 main.addEventListener("submit",handleForm);
 main.addEventListener("change",handleChange);
 main.addEventListener("click",handleAction);
