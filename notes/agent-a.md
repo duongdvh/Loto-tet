@@ -35,3 +35,7 @@ Chủ dự án chỉ có iPhone. Kiểm thử máy chủ Rust trên Linux và gh
 ## Đề xuất Chờ kinh trong ván
 
 Hợp đồng chỉ có `set_waiting` ở phòng chờ. Nếu cần cờ Chờ kinh khi đang quay, chủ dự án cần chốt người được giơ cờ, thời hạn và việc cờ có ảnh hưởng đến nhịp quay hay không. Sau khi chốt mới đề xuất message và kiểm thử riêng.
+
+## Rà phiên và quyền WebSocket trong PR #20
+
+Đã rà cách lưu token, quyền WebSocket, khôi phục phiên và thao tác khi giao diện nhận trạng thái mới. Kiểm thử trình duyệt dùng WebKit trên Linux với máy chủ Rust thật. Ghi chú kiểm thử: chưa thử Safari iPhone thật.

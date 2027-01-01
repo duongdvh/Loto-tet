@@ -304,17 +304,16 @@ async fn silent_websocket_expires_even_while_tcp_stays_open() {
                 get_member(room, &host_ready["participant_id"])["is_connected"] == false
             })
         });
-        let (op, ping) = loop {
-            let frame = host.read_frame().unwrap();
-            if frame.0 == 9 {
-                break frame;
+        let read_ping = |client: &mut Client| loop {
+            let (opcode, payload) = client.read_frame().unwrap();
+            if opcode == 9 {
+                break payload;
             }
-            assert_eq!(frame.0, 1);
+            assert_eq!(opcode, 1);
         };
-        assert_eq!(op, 9);
+        let ping = read_ping(&mut host);
         host.send_pong(&ping);
-        let (op, next_ping) = host.read_frame().unwrap();
-        assert_eq!(op, 9);
+        let next_ping = read_ping(&mut host);
         assert_ne!(next_ping, ping);
         // A delayed reply for the previous Ping cannot extend the session.
         host.send_pong(&ping);

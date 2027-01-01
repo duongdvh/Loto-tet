@@ -4,6 +4,7 @@ import {escapeHtml} from "./ticket-view.js";
 import {getErrorMessage} from "./errors.js";
 import {createDrawAudio, isSoundEnabled} from "./draw-audio.js";
 import {getRoomEventMessage} from "./room-events.js";
+import {getStoredSession} from "./session-storage.js";
 import {createGameSounds} from "./game-sounds.js";
 import {isWinningTransition,showStateEffects} from "./state-effects.js";
 import {getInviteUrl,drawInviteQr} from "./invite-qr.js";
@@ -36,7 +37,7 @@ function readSavedSession() {
   try { return JSON.parse(localStorage.getItem(SAVED_SESSION_KEY)||"null"); } catch { return null; }
 }
 function saveSession() {
-  try { if(session){const text=JSON.stringify(session);sessionStorage.setItem(SESSION_KEY,text);localStorage.setItem(SAVED_SESSION_KEY,text);}else sessionStorage.removeItem(SESSION_KEY); } catch { /* Offline storage is optional. */ }
+  try { if(session){const text=JSON.stringify(getStoredSession(session));sessionStorage.setItem(SESSION_KEY,text);localStorage.setItem(SAVED_SESSION_KEY,text);}else sessionStorage.removeItem(SESSION_KEY); } catch { /* Offline storage is optional. */ }
 }
 function clearSavedSession() {
   try { if(readSavedSession()?.session_token===session?.session_token)localStorage.removeItem(SAVED_SESSION_KEY); } catch {}
@@ -103,7 +104,9 @@ function render() {
     pendingResumeId ? "Đang khôi phục phòng…" : "Đang kết nối lại…";
   const active = document.activeElement;
   const focusData = active?.dataset?.action ? {action:active.dataset.action,ticket:active.dataset.ticket,number:active.dataset.number} : null;
-  main.innerHTML = session&&snapshot ? renderRoom(snapshot,session,ui) : renderHome({isConnected:ui.isConnected,roomCode:params.get("room")??"",isMock,savedRoom:readSavedSession()?.room_code??""});
+  const markup = session&&snapshot ? renderRoom(snapshot,session,ui) :
+    renderHome({isConnected:ui.isConnected,roomCode:params.get("room")??"",isMock,savedRoom:readSavedSession()?.room_code??""});
+  updateMain(markup);
   if(focusData) {
     const target=[...main.querySelectorAll("[data-action]")].find(el=>el.dataset.action===focusData.action&&el.dataset.ticket===focusData.ticket&&el.dataset.number===focusData.number);
     if(target&&!target.disabled)target.focus({preventScroll:true});
@@ -111,6 +114,19 @@ function render() {
   updateCountdown();
   renderInviteQr();
   void wakeLock.setActive(shouldKeepScreenOn(snapshot?.room,ui.isConnected));
+}
+function updateMain(markup) {
+  const template=document.createElement("template");
+  template.innerHTML=markup;
+  const currentBar=main.firstElementChild, nextBar=template.content.firstElementChild;
+  if(currentBar?.classList.contains("app-room-bar")&&nextBar?.isEqualNode(currentBar)){
+    // Draw updates must not detach a room control between pointerdown and click.
+    while(currentBar.nextSibling)currentBar.nextSibling.remove();
+    nextBar.remove();
+    main.append(template.content);
+    return;
+  }
+  main.replaceChildren(template.content);
 }
 function updateCountdown() {
   const label=document.querySelector("#draw-countdown"), room=snapshot?.room;
