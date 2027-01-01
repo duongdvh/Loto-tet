@@ -5,9 +5,9 @@ A. PHÂN QUYỀN
 4. Cần đổi file ngoài quyền: ghi yêu cầu vào file notes của mình và báo chủ dự án.
 
 B. ĐỒNG BỘ GITHUB
-1. Trước khi làm: git pull --rebase.
-2. Xong mỗi bước và qua kiểm tra: git add <file của mình>, git commit (tiền tố "a:" hoặc "b:"), git pull --rebase, git push.
-3. Cấm: push --force, reset --hard, git add .
+1. Mỗi bước bắt đầu từ main mới nhất.
+2. Agent A và Agent B: mỗi bước tạo một nhánh riêng từ main, commit đúng file thuộc quyền mình (tiền tố "a:" hoặc "b:") và mở một Pull Request vào main; chủ dự án duyệt và merge.
+3. Không push thẳng lên main. Cấm push --force, reset --hard, git add .
 4. Có xung đột thì dừng và báo, không tự giải quyết.
 5. Không đưa token, mật khẩu vào kho.
 
