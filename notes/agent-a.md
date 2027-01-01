@@ -17,9 +17,3 @@ Kiểm tra cú pháp bằng `bash -n run.sh`. Khi chạy, đợi URL tunnel, m�
 Chạy `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings` và `cargo test --locked --workspace`. Lần này kiểm thử trên Linux. Chưa thử router di động/Cloudflare bằng thiết bị thật, chưa chờ các mốc dài theo thời gian thực và chưa chạy Windows.
 
 Luồng `node web/tests/real-integration.mjs http://127.0.0.1:3000 --pause-only` cũng đạt trên binary Rust thường, với lịch quay tạm dừng khi Host đóng socket, nối lại, đổi token, từ chối token cũ và chuyển quyền thủ công.
-
-## Tiếp quản giao diện và backend
-
-Chủ dự án giao Agent A phụ trách cả backend và giao diện, bao gồm `web/` và `design-system/`; Agent B đã dừng. Tiếp tục dùng một nhánh và một PR riêng cho mỗi bước. Chỉ squash-merge sau khi fmt, Clippy, test Rust, test Node và kiểm thử trình duyệt đều đạt. CONTRACT.md giữ nguyên; đề xuất riêng khi cần thêm message.
-
-Chủ dự án chỉ có iPhone. Kiểm thử máy chủ Rust trên Linux và ghi riêng các kiểm tra cần thiết bị iPhone thật.
