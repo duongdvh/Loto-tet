@@ -95,3 +95,30 @@
   .is-turning .draw-cage-wheel, .is-marker-dropping::after, .app-confetti span { animation: none; }
   .app-confetti { display: none; }
 }
+
+/* TV, lời mời và khả năng tiếp cận cục bộ */
+html.app-large-text { font-size: 118%; }
+.app-text-size { color: var(--color-ink); background: var(--color-paper); }
+.app-invite { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.app-invite[hidden] { display: none; }
+#room-invite-qr { width: min(100%, 230px); height: auto; aspect-ratio: 1; image-rendering: pixelated; background: #fff; justify-self: center; }
+.app-viewer .app-draw-layout { grid-template-columns: minmax(0,.7fr) minmax(0,1.3fr); align-items: start; }
+.app-viewer .draw-stage { grid-template-columns: minmax(0,1fr); max-width: none; }
+.app-viewer .draw-marker-current { width: min(100%, 15rem); font-size: clamp(4rem,12vw,10rem); }
+.app-viewer .draw-cage { width: min(100%, 9rem); height: auto; }
+.viewer-board { min-width: 0; }
+.viewer-number-grid { display: grid; grid-template-columns: repeat(10,minmax(0,1fr)); gap: 3px; list-style: none; padding: 0; margin: 0; }
+.viewer-number { min-width: 0; aspect-ratio: 1; display: grid; place-items: center; font-size: clamp(.7rem,2.2vw,1.7rem); font-weight: 700; border: 1px solid var(--color-line); border-radius: .3rem; background: var(--color-paper); color: var(--color-ink); }
+.viewer-number.is-drawn { background: var(--color-green); color: var(--color-paper); border-color: var(--color-green); }
+.viewer-number.is-golden { background: var(--color-gold); color: var(--color-ink); border-color: var(--color-red-deep); }
+.viewer-number.is-current { outline: 2px solid var(--color-red-deep); outline-offset: -2px; box-shadow: inset 0 0 0 3px var(--color-gold); font-weight: 800; }
+@media (max-width: 780px) {
+  .app-viewer .app-draw-layout, .app-invite { grid-template-columns: minmax(0,1fr); }
+  .app-viewer .draw-stage { grid-template-columns: minmax(0,1.2fr) minmax(0,.8fr); }
+  .app-viewer .draw-marker-current { font-size: clamp(3.5rem,13vw,7rem); }
+}
+@media (max-width: 380px) {
+  .viewer-board { padding: var(--space-2); }
+  .viewer-number-grid { gap: 2px; }
+  .viewer-number { font-size: clamp(.66rem,3.2vw,.9rem); }
+}
