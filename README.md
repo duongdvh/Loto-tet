@@ -22,23 +22,6 @@ Sau khi [khởi động máy chủ](#cài-đặt), mở [trò chơi](http://127.
 - Ảnh/GIF giao diện thực tế: **[CẦN BỔ SUNG]**. Hình phía trên là linh vật có sẵn trong repo, không phải ảnh chụp màn hình.
 - URL demo công khai cố định: **[CẦN BỔ SUNG]**. Quick Tunnel chỉ cung cấp URL cho phiên chạy hiện tại.
 
-## Mục lục
-
-- [Giới thiệu](#giới-thiệu)
-- [Tính năng](#tính-năng)
-- [Công nghệ](#công-nghệ)
-- [Yêu cầu hệ thống](#yêu-cầu-hệ-thống)
-- [Cài đặt](#cài-đặt)
-- [Cách chơi](#cách-chơi)
-- [Chơi trên iPhone](#chơi-trên-iphone)
-- [Cấu hình](#cấu-hình)
-- [Cấu trúc thư mục](#cấu-trúc-thư-mục)
-- [Kiểm thử](#kiểm-thử)
-- [Lộ trình](#lộ-trình)
-- [Đóng góp](#đóng-góp)
-- [Câu hỏi thường gặp](#câu-hỏi-thường-gặp)
-- [Giấy phép và liên hệ](#giấy-phép-và-liên-hệ)
-
 ## Giới thiệu
 
 Loto-tet số hóa trò chơi lô tô ngày Tết để gia đình, bạn bè và nhóm người chơi có thể tạo phòng, dò số và theo dõi kết quả đồng thời trên trình duyệt. Chủ xị điều hành ván; người chơi chọn tờ và báo kinh; khán giả xem mà không cần tờ.

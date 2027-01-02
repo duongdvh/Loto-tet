@@ -22,23 +22,6 @@ After [starting the server](#installation), open the [game](http://127.0.0.1:300
 - Actual interface screenshot/GIF: **[CẦN BỔ SUNG]** (to be added). The image above is the existing repository mascot, not a screenshot.
 - Permanent public demo URL: **[CẦN BỔ SUNG]** (to be added). Quick Tunnel only provides a URL for the current session.
 
-## Table of contents
-
-- [Introduction](#introduction)
-- [Features](#features)
-- [Technology](#technology)
-- [System requirements](#system-requirements)
-- [Installation](#installation)
-- [How to play](#how-to-play)
-- [Playing on iPhone](#playing-on-iphone)
-- [Configuration](#configuration)
-- [Directory structure](#directory-structure)
-- [Testing](#testing)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
-- [FAQ](#faq)
-- [License and contact](#license-and-contact)
-
 ## Introduction
 
 Loto-tet digitizes the traditional Tết lô tô game so families, friends, and groups can create rooms, mark numbers, and follow results together in a browser. The host runs the round; players choose tickets and claim wins; viewers watch without tickets.
